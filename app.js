@@ -73,6 +73,7 @@ async function boot() {
   }
   render();
   prefetchMeta();
+  Acct.boot();
 }
 
 async function openSet(cls, setMeta) {
@@ -808,6 +809,13 @@ document.addEventListener("click", ev => {
   if (act === "mkCopy") return mkCopy();
   if (act === "mkAdd") return mkAdd();
   if (act === "mkDel") return mkDel(t.dataset.id);
+  if (act === "mkShare") return mkShare(t.dataset.id);
+  if (act === "shAdd") return sharedAdd(true);
+  if (act === "shNo") return sharedAdd(false);
+  if (act === "acForm") { Acct.form = t.dataset.f; Acct.msg = ""; return render(); }
+  if (act === "acGo") return acctSubmit(Acct.form);
+  if (act === "acLogout") return acctLogout();
+  if (act === "acRecDone") { Acct.recovery = ""; return render(); }
   if (act === "lvlPick") return lvlPick(t.dataset.k, t.dataset.id);
   if (act === "lvlLearn") return lvlPick("learn", t.dataset.id);
   if (act === "lvlBack") return lvlPick("back");

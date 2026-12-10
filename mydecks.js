@@ -92,9 +92,113 @@ const MyDecks = {
     if (!n) throw new Error("No usable questions found.");
     return { id: "my-" + Date.now().toString(36), class: "My decks", title: String(d.title || "My deck").slice(0, 60), subtitle: String(d.subtitle || "").slice(0, 90), categories: d.categories, _count: n };
   },
-  add(deck) { const list = this.list(); list.push(deck); this.save(list); },
-  remove(id) { this.save(this.list().filter(d => d.id !== id)); try { localStorage.removeItem(metaKey(id)); } catch (e) {} },
+  add(deck) { const list = this.list(); list.push(deck); this.save(list); if (Acct.user) Acct.push(deck).catch(e => Acct.note(e.message)); },
+  remove(id) { this.save(this.list().filter(d => d.id !== id)); try { localStorage.removeItem(metaKey(id)); } catch (e) {} if (Acct.user) Acct.call("DELETE", "decks/" + id).catch(e => Acct.note(e.message)); },
 };
+
+/* ---------- accounts (public copy only): decks follow you to every device, and can be shared by link ---------- */
+const Acct = {
+  user: null, ready: false, msg: "", err: false, busy: "", recovery: "", form: "login",
+  async call(method, path, data) {
+    let r;
+    try { r = await fetch("/api/" + path, { method, credentials: "same-origin", headers: data ? { "content-type": "application/json" } : {}, body: data ? JSON.stringify(data) : undefined }); }
+    catch (e) { throw new Error("Can't reach the server. Check your connection."); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || "Something went wrong (" + r.status + ")."), { status: r.status });
+    return j;
+  },
+  note(m, isErr = true) { this.msg = m; this.err = isErr; if (S.screen === "make") render(); },
+  push(deck) { const { id, ...rest } = deck; return this.call("PUT", "decks/" + id, { deck: deck }); },
+  /* after sign-in: decks from the account join this device's decks, and this device's decks go up to the account */
+  async merge() {
+    const j = await this.call("GET", "decks");
+    const local = MyDecks.list(), byId = {};
+    local.forEach(d => byId[d.id] = d);
+    (j.decks || []).forEach(d => { delete d._updated; byId[d.id] = d; });
+    const up = local.filter(d => !(j.decks || []).some(x => x.id === d.id));
+    MyDecks.save(Object.values(byId));
+    for (const d of up) await this.push(d);
+    MyDecks.attach(S.manifest);
+  },
+  async boot() {
+    if (!SD_PUBLIC) return;
+    try { this.user = (await this.call("GET", "me")).user; if (this.user) await this.merge(); } catch (e) { /* offline or no server: local decks still work */ }
+    this.ready = true;
+    const code = new URLSearchParams(location.search).get("deck");
+    if (code) openShared(code);
+    else if (S.screen === "home" || S.screen === "make") render();
+  },
+};
+
+async function acctSubmit(kind) {
+  const val = {}; ["acU", "acC", "acP"].forEach(id => { const el = document.getElementById(id); val[id] = el ? el.value : ""; });
+  const v = id => val[id] || "";
+  Acct.u = v("acU"); Acct.busy = kind; Acct.msg = ""; render();
+  try {
+    let j;
+    if (kind === "signup") j = await Acct.call("POST", "signup", { username: v("acU").trim(), password: v("acP") });
+    if (kind === "login") j = await Acct.call("POST", "login", { username: v("acU").trim(), password: v("acP") });
+    if (kind === "recover") j = await Acct.call("POST", "recover", { username: v("acU").trim(), code: v("acC"), password: v("acP") });
+    Acct.user = j.user; Acct.recovery = j.recovery || "";
+    await Acct.merge();
+    Acct.msg = kind === "signup" ? "Account made. Your decks now follow you to any device." : "Signed in. Your decks are synced."; Acct.err = false;
+    try { sfx.select(); } catch (e) {}
+  } catch (e) { Acct.msg = e.message; Acct.err = true; }
+  Acct.busy = ""; render();
+}
+async function acctLogout() {
+  Acct.busy = "logout"; render();
+  try { await Acct.call("POST", "logout"); Acct.user = null; Acct.recovery = ""; Acct.msg = "Signed out. Decks already on this device stay here."; Acct.err = false; }
+  catch (e) { Acct.msg = e.message; Acct.err = true; }
+  Acct.busy = ""; render();
+}
+async function mkShare(id) {
+  const d = MyDecks.get(id); if (!d) return;
+  Acct.busy = "share:" + id; render();
+  try {
+    await Acct.push(d);
+    const { code } = await Acct.call("POST", "share/" + id);
+    const link = location.origin + "/?deck=" + code;
+    if (navigator.share) { try { await navigator.share({ title: d.title, text: "Study this deck with me on Study Decks:", url: link }); Acct.msg = "Shared."; } catch (e) { Acct.msg = "Share link: " + link; } }
+    else if (navigator.clipboard) { await navigator.clipboard.writeText(link); Acct.msg = "Link copied: " + link; }
+    else Acct.msg = "Share link: " + link;
+    Acct.err = false;
+  } catch (e) { Acct.msg = e.message; Acct.err = true; }
+  Acct.busy = ""; render();
+}
+async function openShared(code) {
+  history.replaceState(null, "", location.pathname);
+  try {
+    const { deck } = await Acct.call("GET", "shared/" + encodeURIComponent(code));
+    const copy = Object.assign({}, deck, { id: "my-" + Date.now().toString(36) });
+    S.shared = copy; goto("make");
+  } catch (e) { Acct.msg = e.message; Acct.err = true; goto("make"); }
+}
+function sharedAdd(yes) {
+  const d = S.shared; S.shared = null;
+  if (yes && d) { MyDecks.add(d); MyDecks.attach(S.manifest); MK.msg = `Added "${d.title}". Find it under My decks.`; MK.err = false; }
+  render();
+}
+
+function acctCard() {
+  const b = Acct.busy, dis = b ? "disabled" : "";
+  const msg = Acct.msg ? `<p class="${Acct.err ? "mk-err" : "mk-ok"}" role="status">${esc(Acct.msg)}</p>` : "";
+  if (Acct.user) return `<div class="card mk-step"><b>Signed in as ${esc(Acct.user.username)}</b>
+      <p class="muted" style="margin:6px 0 10px">Your decks save to your account, so they show up on any device you sign in on. Share any deck with a link.</p>
+      ${Acct.recovery ? `<div class="mk-rec"><b>Your recovery code</b><code>${esc(Acct.recovery)}</code><span class="muted">Write it down or screenshot it. It's the only way back in if you forget your password, and you'll only see it now.</span><button class="ghost" data-act="acRecDone">I saved it</button></div>` : ""}
+      ${msg}<button class="ghost" data-act="acLogout" ${dis} style="width:100%">${b === "logout" ? "Signing out…" : "Sign out"}</button></div>`;
+  if (!Acct.ready) return `<div class="card mk-step"><b>Account</b><p class="muted" style="margin:6px 0 0">Checking…</p></div>`;
+  const f = Acct.form;
+  const tabs = `<div class="mk-tabs"><button class="${f === "login" ? "on" : ""}" data-act="acForm" data-f="login">Sign in</button><button class="${f === "signup" ? "on" : ""}" data-act="acForm" data-f="signup">New account</button><button class="${f === "recover" ? "on" : ""}" data-act="acForm" data-f="recover">Forgot password</button></div>`;
+  const label = { login: ["Sign in", "Signing in…"], signup: ["Make my account", "Making it…"], recover: ["Set new password", "Saving…"] }[f];
+  return `<div class="card mk-step"><b>Keep your decks everywhere</b>
+    <p class="muted" style="margin:6px 0 10px">Optional. With a free account your decks follow you to any device and you can share them with a link. No email needed.</p>
+    ${tabs}
+    <input id="acU" class="mk-in" value="${esc(Acct.u || "")}" placeholder="Username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24">
+    ${f === "recover" ? `<input id="acC" class="mk-in" placeholder="Recovery code (like amber-river-...)" autocapitalize="none" spellcheck="false">` : ""}
+    <input id="acP" class="mk-in" type="password" placeholder="${f === "login" ? "Password" : "New password (8+ characters)"}" autocomplete="${f === "login" ? "current-password" : "new-password"}">
+    ${msg}<button class="primary" data-act="acGo" ${dis} style="margin-top:10px;background:var(--accent)">${b ? label[1] : label[0]}</button></div>`;
+}
 
 /* deck files: "local:<id>" decks come from this browser, everything else from the server */
 function loadSetFile(file) {
@@ -113,6 +217,8 @@ function viewMake() {
       <button class="backbtn" data-act="home" aria-label="Back">${I.chevL}</button>
       <div><div class="eyebrow" style="color:var(--accent)">Your own decks</div><div style="font-size:24px;font-weight:bold">Make a deck</div></div>
     </div>
+    ${S.shared ? `<div class="card mk-step mk-shared"><b>Someone shared a deck with you</b><p style="margin:6px 0 2px;font-size:17px;font-weight:bold">${esc(S.shared.title)}</p><p class="muted" style="margin:0 0 10px">${esc(S.shared.subtitle || "")}${S.shared._count ? " · " + S.shared._count + " questions" : ""}</p>
+      <div class="btns" style="display:flex;gap:8px"><button class="primary" data-act="shAdd" style="background:var(--accent)">Add to My decks</button><button class="ghost" data-act="shNo">No thanks</button></div></div>` : ""}
     <div class="card mk-step"><b>1. Copy the prompt</b>
       <p class="muted" style="margin:6px 0 10px">It tells any AI (Claude, ChatGPT, Gemini) exactly how to build a deck for this app.</p>
       <button class="ghost" data-act="mkCopy" style="width:100%">Copy the prompt</button></div>
@@ -124,8 +230,11 @@ function viewMake() {
       <button class="primary" data-act="mkAdd" style="margin-top:10px;background:var(--accent)">Add deck</button></div>
     ${mine.length ? `<div class="eyebrow" style="margin:22px 0 8px">On this device</div>
       ${mine.map(d => `<div class="card mk-row"><div style="flex:1;min-width:0"><b>${esc(d.title)}</b><div class="muted" style="font-size:12px">${esc(d.subtitle || "")}${d._count ? " · " + d._count + " questions" : ""}</div></div>
+        ${Acct.user ? `<button class="ghost mk-del" data-act="mkShare" data-id="${esc(d.id)}" ${Acct.busy ? "disabled" : ""} aria-label="Share ${esc(d.title)}">${Acct.busy === "share:" + d.id ? "…" : "Share"}</button>` : ""}
         <button class="ghost mk-del" data-act="mkDel" data-id="${esc(d.id)}" aria-label="Delete ${esc(d.title)}">Delete</button></div>`).join("")}` : ""}
-    <p class="muted" style="font-size:12px;margin-top:18px">Your decks and progress save in this browser only. Use Transfer in the settings to move progress to another device.</p>
+    <div class="eyebrow" style="margin:22px 0 8px">Account</div>
+    ${acctCard()}
+    <p class="muted" style="font-size:12px;margin-top:14px">${Acct.user ? "Your decks sync to your account. Quiz progress stays on each device (use Transfer in the settings to move it)." : "Without an account, your decks and progress save in this browser only."}</p>
   </div>`;
 }
 
@@ -159,6 +268,14 @@ function mkDel(id) {
 .mk-err{color:#ef4444;font-size:13px;margin:8px 0 0}.mk-ok{color:var(--accent);font-size:13px;margin:8px 0 0}
 .mk-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:12px 14px}
 .mk-del{flex:none;padding:8px 12px;font-size:13px}
+.mk-in{display:block;width:100%;box-sizing:border-box;margin-top:8px;height:46px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font:16px inherit;padding:0 12px}
+.mk-tabs{display:flex;gap:4px;background:var(--surface);border-radius:12px;padding:4px}
+.mk-tabs button{flex:1;border:0;background:none;color:var(--muted);font:bold 13px inherit;padding:9px 4px;border-radius:9px;cursor:pointer}
+.mk-tabs button.on{background:var(--bg);color:var(--text)}
+.mk-rec{display:grid;gap:8px;padding:12px;border-radius:12px;border:1.5px dashed var(--accent);margin-bottom:10px}
+.mk-rec code{font-size:16px;font-weight:bold;letter-spacing:.5px;word-break:break-all;color:var(--accent)}
+.mk-shared{border-color:var(--accent)}
+.primary:disabled,.ghost:disabled{opacity:.6}
 .mk-cta{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:4px 0 14px;padding:16px}
 .mk-cta .mk-plus{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:24px;font-weight:bold;color:#fff;background:var(--accent);flex:none}`;
   document.head.appendChild(st);

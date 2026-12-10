@@ -2,7 +2,7 @@
    - Pages, scripts, styles and set files: network first (waits ~3s), so updates always show
      when you are online; the saved copy is used when the network is slow or gone.
    - Audio and images: saved copy first (they rarely change and are big).
-   - Cross-origin calls (party relay, websockets) and /_fh/ (settings kit) are never touched.
+   - Cross-origin calls (party relay, websockets) /_fh/ (settings kit) and /api/ (accounts) are never touched.
    Bump SW_VERSION when this file's logic changes. */
 const SW_VERSION = "2";
 const CACHE = "study-decks-v" + SW_VERSION;
@@ -85,7 +85,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin !== self.location.origin || !/^https?:$/.test(u.protocol)) return;   // relay, workers, CDNs: hands off
-  if (u.pathname.startsWith("/_fh/") || u.pathname.endsWith("/sw.js")) return;
+  if (u.pathname.startsWith("/_fh/") || u.pathname.startsWith("/api/") || u.pathname.endsWith("/sw.js")) return;
   if (isMedia(u)) e.respondWith(cacheFirst(req, e));
   else e.respondWith(networkFirst(req));
 });
