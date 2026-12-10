@@ -1,0 +1,22 @@
+// PUBLIC copy of Study Decks for anyone: study-decks-public.wills-steven02.workers.dev
+// Same files as the private app, plus accounts and shared decks (_cf/sd-public.js + D1). The app sees the "-public" address: it shows the sample deck in
+// public-sets/ plus the visitor's own decks (saved in their browser), never the decks in sets/.
+// In Cloudflare this is its own Worker, imported from this repo with the deploy command:
+//   npx wrangler deploy -c wrangler.public.jsonc
+{
+  "name": "study-decks-public",
+  "main": "_cf/sd-public.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  // Accounts and shared decks (tables: _cf/schema.sql)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "study-decks-public", "database_id": "fe4de8c7-002a-4697-bddf-3e7afa122b18" }
+  ],
+  "vars": { "BLOCK": "/sets/,/audio/,/img/chem-481/,/tools/,/README.md" },
+  "workers_dev": true,
+  "preview_urls": false
+}

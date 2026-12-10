@@ -2,16 +2,17 @@
    - Pages, scripts, styles and set files: network first (waits ~3s), so updates always show
      when you are online; the saved copy is used when the network is slow or gone.
    - Audio and images: saved copy first (they rarely change and are big).
-   - Cross-origin calls (party relay, websockets) and /_fh/ (settings kit) are never touched.
+   - Cross-origin calls (party relay, websockets) /_fh/ (settings kit) and /api/ (accounts) are never touched.
    Bump SW_VERSION when this file's logic changes. */
-const SW_VERSION = "1";
+const SW_VERSION = "2";
 const CACHE = "study-decks-v" + SW_VERSION;
 const NET_TIMEOUT = 3000;
 
 self.addEventListener("install", e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
-    const urls = new Set(["./", "index.html", "play.html", "manifest.json", "favicon.png", "sets/manifest.json"]);
+    const MAN = /^[a-z0-9-]+-public\./i.test(self.location.hostname) ? "public-sets/manifest.json" : "sets/manifest.json";
+    const urls = new Set(["./", "index.html", "play.html", "manifest.json", "favicon.png", MAN]);
     // pull in every script/style the pages use, and every deck file, so the first visit works offline too
     for (const page of ["index.html", "play.html"]) {
       try {
@@ -20,7 +21,7 @@ self.addEventListener("install", e => {
       } catch (err) { /* page unreachable: skip, the fetch handler will cache it later */ }
     }
     try {
-      const man = await (await fetch("sets/manifest.json", { cache: "no-cache" })).json();
+      const man = await (await fetch(MAN, { cache: "no-cache" })).json();
       (man.classes || []).forEach(k => (k.sets || []).forEach(s => s.file && urls.add(s.file)));
     } catch (err) { /* ignore */ }
     await Promise.all([...urls].map(u => c.add(new Request(u, { cache: "reload" })).catch(() => {})));
@@ -84,7 +85,7 @@ self.addEventListener("fetch", e => {
   if (req.method !== "GET") return;
   const u = new URL(req.url);
   if (u.origin !== self.location.origin || !/^https?:$/.test(u.protocol)) return;   // relay, workers, CDNs: hands off
-  if (u.pathname.startsWith("/_fh/") || u.pathname.endsWith("/sw.js")) return;
+  if (u.pathname.startsWith("/_fh/") || u.pathname.startsWith("/api/") || u.pathname.endsWith("/sw.js")) return;
   if (isMedia(u)) e.respondWith(cacheFirst(req, e));
   else e.respondWith(networkFirst(req));
 });
