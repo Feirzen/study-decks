@@ -31,8 +31,7 @@ async function prefetchMeta() {
   const jobs = [];
   (S.manifest.classes || []).forEach(c => (c.sets || []).forEach(s => {
     if (loadMeta(s.id)) return;
-    jobs.push(fetch(s.file, { cache: "no-cache" })
-      .then(r => r.json())
+    jobs.push(loadSetFile(s.file)
       .then(set => { set.id = set.id || s.id; storeMeta(set); })
       .catch(() => {}));
   }));
@@ -63,6 +62,7 @@ async function boot() {
     const res = await fetch(MANIFEST_URL, { cache: "no-cache" });
     if (!res.ok) throw new Error("manifest " + res.status);
     S.manifest = await res.json();
+    MyDecks.attach(S.manifest);
     migrateV2();
   } catch (e) {
     document.getElementById("app").innerHTML =
@@ -76,8 +76,8 @@ async function boot() {
 }
 
 async function openSet(cls, setMeta) {
-  const res = await fetch(setMeta.file, { cache: "no-cache" });
-  const set = await res.json();
+  let set;
+  try { set = await loadSetFile(setMeta.file); } catch (e) { alert("Couldn't open that deck. " + (e.message || "")); return; }
   set.id = set.id || setMeta.id;
   set._color = setMeta.color || cls.color;
   set._storyId = storyForDeck(setMeta);
@@ -112,6 +112,7 @@ function render() {
   else if (S.screen === "advIntro") html = viewAdvIntro();
   else if (S.screen === "hall") html = viewHall();
   else if (S.screen === "map") html = viewMap();
+  else if (S.screen === "make") html = viewMake();
   el.innerHTML = topbar() + html + (S.menuOpen ? themeMenu() : "");
   mountSprites();
   if (document.body.classList.contains("kbd")) paintNav();
@@ -254,6 +255,7 @@ function viewHome() {
       <div class="rule"></div>
     </div>
     ${resume}
+    ${SD_PUBLIC ? `<button class="card mk-cta" data-act="openMake"><span class="mk-plus">+</span><span style="flex:1"><b>Make your own deck</b><div class="muted" style="font-size:12px;margin-top:3px">Turn any study guide into a deck with your own AI.</div></span><span style="color:var(--accent);font-size:22px">›</span></button>` : ""}
     ${cards || '<div class="empty">No classes yet. Add one in <code>sets/manifest.json</code>.</div>'}
     <button class="hallbtn hallmini" data-act="openHall">
       <span class="hallcup">${trophyCanvas(firstTrophyStory(), 1)}</span>
@@ -802,6 +804,10 @@ document.addEventListener("click", ev => {
   if (act === "heroRetire") return askRetire(t.dataset.id);
   if (act === "heroRetireYes") { retireHero(t.dataset.id); closeModal(); sfx.select(); return render(); }
   if (act === "openHall") { sfx.tick(); return goto("hall"); }
+  if (act === "openMake") { sfx.tick(); MK.msg = ""; return goto("make"); }
+  if (act === "mkCopy") return mkCopy();
+  if (act === "mkAdd") return mkAdd();
+  if (act === "mkDel") return mkDel(t.dataset.id);
   if (act === "lvlPick") return lvlPick(t.dataset.k, t.dataset.id);
   if (act === "lvlLearn") return lvlPick("learn", t.dataset.id);
   if (act === "lvlBack") return lvlPick("back");

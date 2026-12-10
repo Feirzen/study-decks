@@ -1,0 +1,18 @@
+{
+ "classes": [
+  {
+   "id": "try-it",
+   "name": "Try it out",
+   "color": "#0EA5E9",
+   "sets": [
+    {
+     "id": "sample-science",
+     "title": "Science Starters",
+     "subtitle": "A sample deck: cells and the human body",
+     "color": "#10B981",
+     "file": "public-sets/sample-science.json"
+    }
+   ]
+  }
+ ]
+}

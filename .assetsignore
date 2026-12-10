@@ -2,6 +2,7 @@
 .github
 _cf
 wrangler.jsonc
+wrangler.public.jsonc
 .assetsignore
 node_modules
 .wrangler

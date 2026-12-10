@@ -3,7 +3,9 @@
    Loaded first. Everything here is global on purpose (no build step).
    =================================================================== */
 
-const MANIFEST_URL = "sets/manifest.json";
+/* The public copy (study-decks-public.…) shows a sample deck and the visitor's own decks, never Naverog's. */
+const SD_PUBLIC = /^[a-z0-9-]+-public\./i.test(location.hostname) || /[?&]public=1/.test(location.search);
+const MANIFEST_URL = SD_PUBLIC ? "public-sets/manifest.json" : "sets/manifest.json";
 
 /* ===================== STATE ===================== */
 const S = {
