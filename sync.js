@@ -205,10 +205,21 @@ function sxImportView() {
     </div>
   </div>`);
 }
-function sxWrite(k, v) { if (v == null) return; localStorage.setItem(k, JSON.stringify(v)); }
+function sxWrite(k, v) {
+  if (v == null) return;
+  try { localStorage.setItem(k, JSON.stringify(v)); }
+  catch (e) {                                   // storage full or blocked: say so once, never fail silently
+    if (!SX.fail) {
+      SX.fail = true;
+      SX.msg = "Import stopped: this device's storage said no (" + (e && e.name || "error") + "). Free up space or allow site storage, then try again.";
+      sxShow(`<div class="fx-pop sx-pop"><button class="rd-x" data-act="closeModal" aria-label="Close">✕</button><h2>Hmm</h2><div class="sx-msg bad">${esc(SX.msg)}</div></div>`);
+    }
+  }
+}
 function sxApply() {
   const d = SX.file; if (!d) return;
   const now = Date.now();
+  SX.fail = false;
   try {
     // heroes first, so adventures always have someone to point at
     const st = loadHeroes(), need = new Set();
@@ -235,6 +246,7 @@ function sxApply() {
     SX.msg = "Import stopped: this device's storage said no (" + (e && e.name || "error") + "). Nothing was lost on the other device.";
     return sxShow(`<div class="fx-pop sx-pop"><button class="rd-x" data-act="closeModal" aria-label="Close">✕</button><h2>Hmm</h2><div class="sx-msg bad">${esc(SX.msg)}</div></div>`);
   }
+  if (SX.fail) return;                          // a write failed and already told the user
   sfx.select();
   sxShow(`<div class="fx-pop sx-pop" style="text-align:center"><div style="font-size:38px">✅</div><h2 style="padding:0">Imported</h2>
     <div class="muted fx-sub">Reloading so everything picks it up…</div></div>`);
@@ -346,4 +358,18 @@ document.addEventListener("change", ev => {
   .sx-select { flex: 1; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface);
     color: var(--text); font: inherit; font-size: 15px; }`;
   const el = document.createElement("style"); el.textContent = css; document.head.appendChild(el);
+})();
+
+/* ---------- offline support + small style tweaks ---------- */
+// save the app after one online visit (see sw.js)
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(e => console.warn("Offline mode could not start:", e && e.message || e));
+  });
+}
+(function () {
+  const el = document.createElement("style");
+  el.textContent = `.storyblurb.tex { border-left: 1.5px solid var(--border); }
+@media (min-width: 700px) { .hallmini { width: auto; max-width: 360px; margin-left: auto; } }`;
+  document.head.appendChild(el);
 })();

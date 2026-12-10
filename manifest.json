@@ -1,0 +1,14 @@
+{
+  "name": "Study Decks",
+  "short_name": "Study Decks",
+  "description": "Quiz decks, lessons and an RPG battle mode for studying.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0f13",
+  "theme_color": "#0f0f13",
+  "icons": [
+    { "src": "favicon.png", "sizes": "440x440", "type": "image/png", "purpose": "any" }
+  ]
+}
