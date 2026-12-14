@@ -88,6 +88,13 @@
           "subtitle": "Lessons 1-5: Forces through Work & Energy",
           "color": "#FB923C",
           "file": "sets/exsc-362/midterm.json"
+        },
+        {
+          "id": "exsc-362-final",
+          "title": "Final",
+          "subtitle": "Lessons 6-14: Torques through Injury Mechanics",
+          "color": "#8B5CF6",
+          "file": "sets/exsc-362/final.json"
         }
       ]
     }
