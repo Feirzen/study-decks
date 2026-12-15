@@ -74,6 +74,13 @@
           "subtitle": "Fat breakdown & synthesis, sugars, glycolysis, gluconeogenesis, regulation, PPP, glycogen",
           "color": "#0EA5E9",
           "file": "sets/chem-481/exam-3.json"
+        },
+        {
+          "id": "chem-481-exam-4",
+          "title": "Exam 4 (Final)",
+          "subtitle": "PDH, TCA cycle, ETC, ATP synthase, amino acids & urea cycle, connecting pathways",
+          "color": "#F59E0B",
+          "file": "sets/chem-481/exam-4.json"
         }
       ]
     },
