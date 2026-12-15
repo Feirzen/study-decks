@@ -953,6 +953,13 @@ canvas[data-ghost] { animation: ghostout .3s steps(2) var(--d, .14s) forwards; }
 .tmini canvas { width: 20px !important; height: 20px !important; image-rendering: pixelated; }
 .namecard { text-align: center; padding: 22px; }
 .namehero { display: flex; justify-content: center; margin-bottom: 14px; }
+/* look picker on the name screen: two outfits per class, kept with the hero */
+.lookpick { display: flex; gap: 8px; justify-content: center; margin: -4px 0 14px; }
+.lookbtn { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 12px; border: 1.5px solid var(--line, rgba(255,255,255,.12)); background: transparent; color: inherit; font-size: 13.5px; cursor: pointer; transition: border-color .2s ease, background .2s ease, transform .15s ease; }
+.lookbtn:active { transform: scale(.97); }
+.lookbtn[aria-pressed="true"] { border-color: var(--cc); background: color-mix(in srgb, var(--cc) 14%, transparent); }
+.lookbtn .lookart { display: grid; place-items: center; width: 26px; height: 34px; }
+.lookbtn canvas { image-rendering: pixelated; max-height: 34px; }
 .namerow { display: flex; gap: 8px; max-width: 420px; margin: 0 auto; }
 .nameinput { flex: 1; min-width: 0; font: inherit; font-size: 20px; text-align: center; padding: 12px 14px; border-radius: 12px;
   border: 1.5px solid var(--border2); background: var(--surface2); color: var(--text); outline: none; }

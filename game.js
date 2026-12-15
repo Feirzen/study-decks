@@ -82,7 +82,7 @@ function spriteBurst(canvas, name, scale, flip, delay) {
    best damage per charge point plus a signature effect.               */
 const CLASSES = {
   knight: {
-    name: "Knight", sprite: "hero_knight", color: "#60a5fa", charge: "#fbbf24", hp: 20, maxCharge: 9, gain: 1, basic: "slash", crit: 0.05,
+    name: "Knight", sprite: "hero_knight", looks: [["hero_knight", "Crusader"], ["hero_knight2", "Iron Warden"]], color: "#60a5fa", charge: "#fbbf24", hp: 20, maxCharge: 9, gain: 1, basic: "slash", crit: 0.05,
     blurb: "Tough and steady. Built to survive bad streaks.",
     passive: { name: "Iron Guard", text: "Takes 30% less damage and has +20 max HP." },
     specials: [
@@ -93,7 +93,7 @@ const CLASSES = {
     ],
   },
   wizard: {
-    name: "Wizard", sprite: "hero_wizard", color: "#a78bfa", hp: -10, maxCharge: 8, gain: 2, basic: "bolt", crit: 0.05,
+    name: "Wizard", sprite: "hero_wizard", looks: [["hero_wizard", "Star Wizard"], ["hero_wizard2", "Grey Sage"]], color: "#a78bfa", hp: -10, maxCharge: 8, gain: 2, basic: "bolt", crit: 0.05,
     blurb: "Fragile, but hits the hardest when you're on a roll.",
     passive: { name: "Arcane Flow", text: "Correct answers charge techniques twice as fast. 10 less max HP." },
     specials: [
@@ -104,7 +104,7 @@ const CLASSES = {
     ],
   },
   ranger: {
-    name: "Ranger", sprite: "hero_ranger", color: "#4ade80", hp: 0, maxCharge: 6, gain: 1, basic: "arrow", crit: 0.3,
+    name: "Ranger", sprite: "hero_ranger", looks: [["hero_ranger", "Hooded Warden"], ["hero_ranger2", "Fur Scout"]], color: "#4ade80", hp: 0, maxCharge: 6, gain: 1, basic: "arrow", crit: 0.3,
     blurb: "Lucky crits, and overkill damage carries forward.",
     passive: { name: "Keen Eye", text: "30% crit chance on regular shots. Crits deal double." },
     specials: [
@@ -1022,7 +1022,13 @@ function fighterHtml(key, opts) {
     ${opts.extra || ""}
   </div>`;
 }
-function heroSprite(h) { return CLASSES[h.cls].sprite; }
+/* each hero keeps the look picked when they were made (h.look = index into CLASSES[cls].looks);
+   old heroes have none and keep the first look. Falls back to the class sprite if that art is missing. */
+function lookSprite(cls, look) {
+  const C = CLASSES[cls] || CLASSES.knight, L = C.looks && C.looks[look | 0];
+  return L && getSprite(L[0]) ? L[0] : C.sprite;
+}
+function heroSprite(h) { return h ? lookSprite(h.cls, h.look) : CLASSES.knight.sprite; }
 function boonChip(h, small, slotsOverride) {
   const slots = slotsOverride || heroBoons(h);
   return slots.map(id => {
@@ -1059,7 +1065,7 @@ function viewAdvMenu() {
     }
     const C = CLASSES[h.cls], pct = campaignPct(s);
     return `<div class="card slotcard" style="cursor:default">
-      <div class="slotart">${spriteCanvas(C.sprite, 2)}</div>
+      <div class="slotart">${spriteCanvas(heroSprite(h), 2)}</div>
       <div style="flex:1;min-width:0">
         <div class="eyebrow" style="color:${C.color}">Slot ${i + 1} · ${esc(h.name)} · Lv ${levelOf(h.xp)}</div>
         <div style="font-size:16px;font-weight:bold;margin-top:3px">${esc(floorTitle(s, s.floor))}</div>
@@ -1131,7 +1137,7 @@ function viewAdvIntro() {
       <div style="font-size:24px;font-weight:bold">${esc(st.title)}</div></div>
     </div>
     <div class="card intro tex" style="cursor:default;--sc:${st.color}">
-      <div class="introhero">${spriteCanvas(C.sprite, 3)}<span class="introboss">${spriteCanvas(st.floors[4].boss.key, 3, true)}</span></div>
+      <div class="introhero">${spriteCanvas(heroSprite(h), 3)}<span class="introboss">${spriteCanvas(st.floors[4].boss.key, 3, true)}</span></div>
       <p class="introtext">${esc(st.premise)}</p>
       <div class="introgoal"><span class="tagp" style="color:${st.color};border-color:${st.color}">Quest</span> ${esc(st.goal)}</div>
       <div class="path">${path}</div>
@@ -1154,7 +1160,7 @@ function viewDefeat() {
       <div style="font-size:22px;font-weight:bold">Knocked out</div></div>
     </div>
     <div class="card overcard fbpop tex" style="margin-bottom:16px">
-      <div class="fallen">${spriteCanvas(C.sprite, 4)}</div>
+      <div class="fallen">${spriteCanvas(heroSprite(h), 4)}</div>
       <div style="font-size:23px;font-weight:bold;margin-top:6px">${esc(floorTitle(s, b.koFloor))}</div>
       <div class="dim" style="font-size:14.5px;margin-top:6px">${b.koBoss ? esc(b.koEnemy) + " held the stairs." : "Taken down by a " + esc(b.koEnemy) + "."}
         You keep your level, picks and boon, and start back at the floor entrance.</div>
@@ -1179,7 +1185,7 @@ function viewVictory() {
       <div style="font-size:22px;font-weight:bold">Adventure complete</div></div>
     </div>
     <div class="card overcard fbpop tex" style="margin-bottom:16px">
-      <div class="victorypair">${spriteCanvas(C.sprite, 4)}<span class="vdragon">${spriteCanvas(st.floors[4].boss.key, 2, true)}</span></div>
+      <div class="victorypair">${spriteCanvas(heroSprite(h), 4)}<span class="vdragon">${spriteCanvas(st.floors[4].boss.key, 2, true)}</span></div>
       <div style="font-size:25px;font-weight:bold;margin-top:10px;color:var(--star)">${esc(st.floors[4].boss.name)} is defeated</div>
       <div class="dim" style="font-size:14.5px;margin-top:6px;line-height:1.6">${esc(st.victory)}</div>
       <div class="trophygot">
@@ -1348,7 +1354,7 @@ function viewBattle() {
   if (s.guard && !b.dying) heroExtra += `<div class="guardicon">${SHIELD}</div>`;
   const armedNow = b.armed && !S.feedback && !b.lvl ? b.armed : null;
   const cx = m.fxs.map(f => "cx-" + f).join(" ");
-  const hero = fighterHtml(C.sprite, { side: "hero", id: "heroSlot", scale: m.fxs.includes("tiny") ? 2 : HERO_SCALE, act: heroAct, idle: !b.dying,
+  const hero = fighterHtml(heroSprite(h), { side: "hero", id: "heroSlot", scale: m.fxs.includes("tiny") ? 2 : HERO_SCALE, act: heroAct, idle: !b.dying,
     extra: heroExtra, cls: cx + (armedNow ? " armed" : ""), style: armedNow ? `--ac:${AURA[armedNow]}` : "" });
 
   /* ---- enemy (hidden while the fallen foe's spot waits for Next) ---- */
