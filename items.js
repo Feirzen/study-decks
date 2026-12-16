@@ -164,7 +164,7 @@ function questItemId(s) { return QUEST_ITEM_ID[s && s.story] || "fang"; }
 
 /* ---------- the bag: everything you carry, always one tap away ---------- */
 const ITEM_INFO = {
-  tome: "Brings back one boon you lost to a reroll. Using it is free: it doesn't cost a level-up pick.",
+  tome: "Brings back a boon this hero has had before. Using it is free: it doesn't cost a level-up pick.",
   mana: "Each one adds +1 to your max technique charge for the rest of this adventure.",
   key: "Opens a locked door on this floor.",
 };
@@ -183,22 +183,24 @@ function bagHtml(s, h) {
 function bagModalHtml() {
   const b = S.battle; if (!b) return "";
   const s = b.s, h = b.h, its = bagItems(s, h), tomeOk = h.tomes > 0 && typeof tomeChoices === "function" && tomeChoices(h).length;
-  return `<div class="rd-head"><div><div class="eyebrow" style="color:var(--accent)">${esc(h.name)}'s</div>
+  return `<div class="bagwrap"><div class="rd-head"><div><div class="eyebrow" style="color:var(--accent)">${esc(h.name)}'s</div>
       <div style="font-size:20px;font-weight:bold;margin-top:4px">Bag</div></div><button class="rd-x" data-act="closeModal" aria-label="Close">✕</button></div>
     ${its.length ? its.map(x => `<div class="bagrow">${itemIcon(x.id, 4, "bob")}
       <div style="flex:1"><div style="font-weight:bold">${esc(ITEM_ART[x.id].name)} <span class="muted">×${x.n}${x.need ? " of " + x.need : ""}</span></div>
       <div class="muted" style="font-size:13px;line-height:1.45">${esc(ITEM_INFO[x.id] || "For the stranger's quest on this floor. Bring them all back.")}</div>
-      ${x.id === "tome" ? (tomeOk ? `<button class="primary" data-bag="tome" style="margin-top:8px">Use a Tome</button>` : `<div class="muted" style="font-size:12px;margin-top:6px">Nothing to bring back yet: reroll a boon first, and the one you lose goes in here.</div>`) : ""}</div></div>`).join("")
-      : `<div class="muted">Nothing yet. Chests, guardians and bosses drop things.</div>`}`;
+      ${x.id === "tome" ? (tomeOk ? `<button class="baguse" data-bag="tome">${itemIcon("tome", 1.5)} Use a Tome</button>` : `<div class="muted" style="font-size:12px;margin-top:6px">Nothing to bring back yet. Every boon this hero holds from now on is remembered.</div>`) : ""}</div></div>`).join("")
+      : `<div class="muted">Nothing yet. Chests, guardians and bosses drop things.</div>`}</div>`;
 }
 function bagTomeHtml(boon) {
   const h = S.battle.h, slots = heroBoons(h);
-  const head = `<div class="rd-head"><div><div class="eyebrow" style="color:var(--accent)">${itemIcon("tome", 2)} Tome of Memory</div>
-    <div style="font-size:20px;font-weight:bold;margin-top:4px">${boon ? "Which boon makes room?" : "Bring back which boon?"}</div></div><button class="rd-x" data-act="closeModal" aria-label="Close">✕</button></div>`;
+  const head = `<div class="rd-head"><div><div class="eyebrow" style="color:var(--accent);display:flex;align-items:center;gap:6px">${itemIcon("tome", 1.5)} Tome of Memory · ${h.tomes} left</div>
+    <div style="font-size:18px;font-weight:bold;margin-top:4px">${boon ? "Which boon makes room for " + esc(boonById(boon).name) + "?" : "Bring back which boon?"}</div></div><button class="rd-x" data-act="closeModal" aria-label="Close">✕</button></div>`;
+  const tile = (bn, attrs, label) => { const R = RARITY[bn.r]; return `<button class="tomeopt" ${attrs} style="--rc:${R.color}">
+      <span class="tomeopt-top"><b>${label || esc(bn.name)}</b><span class="tomeopt-r">${R.label}</span></span><span class="tomeopt-t">${esc(bn.text)}</span></button>`; };
   const opts = boon
-    ? slots.map((id, i) => { const bn = boonById(id), R = RARITY[bn.r]; return `<button class="card lvlopt" data-bag="slot" data-i="${i}" data-boon="${boon}" style="border-color:${R.color}"><div class="lvloptname">Replace ${esc(bn.name)}</div><div class="muted" style="font-size:13px">${R.label} · ${esc(bn.text)}</div></button>`; }).join("")
-    : tomeChoices(h).map(id => { const bn = boonById(id), R = RARITY[bn.r]; return `<button class="card lvlopt" data-bag="pick" data-boon="${id}" style="border-color:${R.color}"><div class="lvloptname" style="color:${R.color}">${esc(bn.name)}</div><div class="muted" style="font-size:13px">${R.label} · ${esc(bn.text)}</div></button>`; }).join("");
-  return head + `<div class="lvlopts">${opts}</div><button class="ghost" data-bag="open" style="margin-top:10px">← Back to bag</button>`;
+    ? slots.map((id, i) => tile(boonById(id), `data-bag="slot" data-i="${i}" data-boon="${boon}"`, "Replace " + esc(boonById(id).name))).join("")
+    : tomeChoices(h).map(id => tile(boonById(id), `data-bag="pick" data-boon="${id}"`)).join("");
+  return `<div class="bagwrap">${head}<div class="tomegrid">${opts}</div><button class="bagback" data-bag="open">← Back to bag</button></div>`;
 }
 function bagTomeApply(i, id) {
   const b = S.battle, h = b.h, slots = heroBoons(h);
@@ -243,6 +245,11 @@ document.addEventListener("click", ev => {
 }, true);
 
 (function () {
+  const _itSaveHeroes = saveHeroes;
+  saveHeroes = function () {
+    try { loadHeroes().heroes.forEach(h => { const now = heroBoons(h).filter(Boolean); if (now.length) h.boonEver = [...new Set([...(h.boonEver || []), ...now])].slice(-80); }); } catch (e) {}
+    return _itSaveHeroes.apply(this, arguments);
+  };
   const _itBaseRender = render;
   render = function () {
     _itBaseRender.apply(this, arguments);
@@ -283,6 +290,23 @@ canvas.itemic.pop { animation: itemPop .55s cubic-bezier(.2,1.6,.4,1) both, item
 .bagbtn:hover { transform: translateY(-1px); border-color: var(--accent); }
 .bagbtn .bagchip { margin-left: 2px; padding: 1px 5px 1px 3px; border: 0; background: transparent; }
 .bagempty { font: 700 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--muted); margin-left: 3px; }
+.modal:has(.bagwrap) { width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; overflow: hidden; }
+.bagwrap { display: flex; flex-direction: column; min-height: 0; max-height: calc(100vh - 80px); max-height: calc(100dvh - 80px); }
+.bagwrap .rd-head { flex: none; }
+.baguse { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px 14px; border-radius: 10px; cursor: pointer;
+  font: 700 13px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #fff; border: 1px solid #7c3aed;
+  background: linear-gradient(180deg, #8b5cf6, #6d28d9); box-shadow: 0 4px 14px rgba(109,40,217,.35); transition: transform .15s ease, filter .15s ease; }
+.baguse:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.tomegrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; overflow-y: auto; min-height: 0; padding: 2px 2px 4px; margin-top: 4px; }
+.tomeopt { display: flex; flex-direction: column; gap: 4px; text-align: left; padding: 9px 11px; border-radius: 11px; cursor: pointer; color: var(--text);
+  background: color-mix(in srgb, var(--rc) 9%, var(--surface2)); border: 1px solid color-mix(in srgb, var(--rc) 45%, var(--border)); border-left: 4px solid var(--rc);
+  transition: transform .15s ease, border-color .15s ease, background .15s ease; font: inherit; }
+.tomeopt:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--rc) 16%, var(--surface2)); }
+.tomeopt-top { display: flex; align-items: baseline; gap: 6px; }
+.tomeopt-top b { flex: 1; font-size: 14px; }
+.tomeopt-r { font: 700 9.5px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 1px; text-transform: uppercase; color: var(--rc); }
+.tomeopt-t { font-size: 12px; line-height: 1.4; color: var(--muted); }
+.bagback { flex: none; align-self: flex-start; margin-top: 10px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); border-radius: 10px; padding: 7px 12px; cursor: pointer; font: 600 13px ui-sans-serif, system-ui, sans-serif; }
 .bagrow { display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 12px 0; border-top: 1px solid var(--border); }
 .bagrow:first-of-type { border-top: 0; }
 .itemtoast { position: fixed; z-index: 80; left: 50%; top: 18px; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 14px;

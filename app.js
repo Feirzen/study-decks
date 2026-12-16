@@ -829,6 +829,7 @@ document.addEventListener("click", ev => {
   if (act === "mapHelpOk") return closeMapHelp();
   if (act === "mapHelp") { S.mapHelpOpen = true; sfx.tick(); return render(); }
   if (act === "mapLevel") { S.battle.lvl = { stage: "choose" }; sfx.bLevel(); return render(); }
+  if (act === "mapFreeRoll") { if (S.battle.s.freeRolls > 0) { S.battle.lvl = { stage: "free", free: true, src: "saved" }; sfx.bLevel(); } return render(); }
   if (act === "advRetry") return openSlot(S.battle.slot);
   if (act === "advEndless") return advContinueEndless();
   if (act === "armSpecial") return armSpecial(t.dataset.id);

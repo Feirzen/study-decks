@@ -647,6 +647,7 @@ function lvlRoll(i) {
   slots[i] = nb.id;
   h.boons = slots; h.boonsAt = Date.now();
   if (!b.lvl.free) s.picks--;
+  else if (s.freeRolls > 0) s.freeRolls--;     // a saved free roll is used up
   b.lvl = { stage: "reveal", boon: nb.id, old, slot: i, before: slots.map((x, k) => k === i ? old : x), luckPaid: (h.luckWas || 0) >= 2 && (nb.r === "rare" || nb.r === "legendary"), luckNow: luckOf(h) };
   sfx.bReel(nb.r);
   saveAdv(); saveHeroes();
@@ -658,7 +659,14 @@ function tomeRemember(h, id) {
   h.boonPast.unshift(id);
   h.boonPast = h.boonPast.slice(0, 12);
 }
-function tomeChoices(h) { const have = heroBoons(h); return (h.boonPast || []).filter(id => boonById(id) && !have.includes(id)); }
+/* every boon this hero has held that it doesn't hold now: lost-to-reroll list, the permanent
+   boonEver list (items.js keeps it), and the older diagnostics log (fc:boonlog) as a backfill */
+function tomeChoices(h) {
+  const have = heroBoons(h), ids = [...(h.boonPast || []), ...(h.boonEver || [])];
+  try { JSON.parse(localStorage.getItem("fc:boonlog") || "[]").forEach(e => { if (e && e.hero === h.name && Array.isArray(e.boons)) e.boons.forEach(x => x && ids.push(x)); }); } catch (e) {}
+  const order = { legendary: 0, rare: 1, uncommon: 2, common: 3, chaos: 4 };
+  return [...new Set(ids)].filter(id => boonById(id) && !have.includes(id)).sort((a, b) => (order[boonById(a).r] ?? 9) - (order[boonById(b).r] ?? 9));
+}
 function tomeUse(i, id) {
   const b = S.battle, s = b.s, h = b.h, slots = heroBoons(h);
   if (!(i >= 0 && i < slots.length) || !boonById(id) || !(h.tomes > 0)) return;
@@ -752,6 +760,8 @@ function submitBattle() {
     const wasFrozen = s.frozen && !(sp && (sp.freeze || sp.stun));
     b.fx = { type: "heroAttack", special, style, crit, dmg, healed, popFrom: b.enemy.hits, popTo: before, max: b.enemy.maxHits, leveled, kazoo: m.fxs.includes("kazoo"), frozenHit: wasFrozen };
     b.lastHit = { special, crit, dmg, name: sp ? sp.name : null, surged: b.surged, ward: warded ? wardLeft(s) : null, wardKept, trait };
+    /* bosses fight the ice: a 1 in 3 chance each turn they break out, even when you're right */
+    if (wasFrozen && b.enemy.boss && b.enemy.hits > 0 && Math.random() < 1 / 3) { s.frozen = false; b.lastHit.brokeIce = true; b.fx.brokeIce = true; }
     if (bossPhaseCheck(b.enemy, s)) {
       b.fx.phase2 = true; b.lastHit.phase2 = true; b.lastHit.p2bonus = b.enemy.p2bonus;
       b.fx.max = b.enemy.maxHits; b.fx.popFrom = b.enemy.hits;
@@ -1362,7 +1372,8 @@ function viewLevelUp() {
   if (L.stage === "free") {
     return `<div class="lvlpanel tex">${head}
       <div class="lvlopts"><button class="card lvlopt" data-act="lvlPick" data-k="boon"><div class="lvloptname">🎲 Roll it</div>
-      <div class="muted" style="font-size:13px">${slots.includes(null) ? "Goes into your empty slot." : "You'll pick which slot to gamble."}</div>${luckOf(h) ? `<div style="font-size:12px;margin-top:4px">${luckNote(h)}</div>` : ""}</button></div></div>`;
+      <div class="muted" style="font-size:13px">${slots.includes(null) ? "Goes into your empty slot." : "You'll pick which slot to gamble."}</div>${luckOf(h) ? `<div style="font-size:12px;margin-top:4px">${luckNote(h)}</div>` : ""}</button></div>
+      ${S.screen === "map" ? `<button class="ghost" data-act="lvlLater" style="margin-top:10px">Later (it's saved, keep exploring)</button>` : ""}</div>`;
   }
   const cap = statCap(s);
   const allKnown = C.specials.every(x => s.learned.includes(x.id));
@@ -1425,17 +1436,13 @@ function bossPhaseCheck(enemy, run) {
 function bossSilenced() { const b = S.battle; return !!(b && b.enemy && b.enemy.p2 && (bossArch(b.enemy) || {}).silence && !b.pend); }
 
 /* frozen foe: a jagged shell of ice with shards around it (crispEdges keeps the pixel look) */
-const ICE_SHELL = `<div class="iceblock"><svg viewBox="-6 -8 52 58" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
-  <polygon class="ice-back" points="5,48 2,31 6,17 13,9 20,12 28,5 35,15 38,30 35,48"/>
-  <polygon class="ice-shard" points="2,31 -4,20 6,24"/>
-  <polygon class="ice-shard" points="13,9 14,-2 19,11"/>
-  <polygon class="ice-shard" points="28,5 33,0 32,10"/>
-  <polygon class="ice-shard" points="38,30 45,22 37,20"/>
-  <polygon class="ice-shard" points="-3,48 1,38 7,48"/>
-  <polygon class="ice-shard" points="33,48 40,37 44,48"/>
-  <polyline class="ice-glint" points="9,40 8,26 12,18"/>
-  <polyline class="ice-glint" points="29,12 33,20"/>
-  <polyline class="ice-crack" points="20,12 22,22 18,30 21,40"/>
+const ICE_SHELL = `<div class="iceblock"><svg viewBox="-10 -6 60 56" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+  <polygon class="ice-back" points="-3,48 -5,31 -1,15 7,5 17,0 27,1 36,6 43,17 45,33 41,48"/>
+  <polygon class="ice-shard" points="-9,48 -6,41 -2,48"/>
+  <polygon class="ice-shard" points="42,48 46,39 49,48"/>
+  <polyline class="ice-glint" points="3,40 1,24 7,12"/>
+  <polyline class="ice-glint" points="30,6 37,14"/>
+  <polyline class="ice-crack" points="20,1 22,14 17,26 21,40"/>
 </svg></div>`;
 const SLASH = `<div class="slashpx"></div>`;
 const CLAW = `<div class="clawpx"></div>`;
@@ -1535,6 +1542,7 @@ function viewBattle() {
     const arch = bossArch(b.enemy), p2 = arch && b.enemy.p2;
     if (t === "heroAttack" && fx.phase2) ex += `<div class="p2burst"></div>`;
     if (frozen) ex += ICE_SHELL;
+    else if (t === "heroAttack" && fx.brokeIce) ex += `<div class="iceshatter">${"<i></i>".repeat(8)}</div>`;
     if (t === "enemyAttack" && fx.thorned) ex += `<div class="dmg" style="color:#fca5a5;--d:.5s">-1 thorns</div>`;
     const p2cls = p2 ? " p2" + (arch.float ? " p2float" : "") + (arch.rage || arch.silence ? " p2rage" : "") + (fx && fx.phase2 ? " p2now" : "") : "";
     if (p2 && arch.split) {
@@ -1668,6 +1676,7 @@ function viewBattle() {
     if (ok && lh.fury) head += " But it strikes back in a fury: -" + lh.fury + " HP.";
     if (ok && lh.furyBlocked) head += " It strikes back, but your shield takes it.";
     if (ok && lh.trait && lh.dmg === 0 && lh.ward == null) head = lh.trait + " No damage this time.";
+    if (ok && lh.brokeIce) head += " " + esc(b.enemy.name) + " smashed out of the ice!";
     if (ok && lh.tome) head += " " + (typeof itemIcon === "function" ? itemIcon("tome", 2, "pop") : "📖") + " " + lh.tome + ": you found a Tome of Memory!";
     fb = `<div class="fb tex ${fx ? "fbpop" : ""}" style="background:${ok ? "var(--okBg)" : "var(--badBg)"};border:1px solid ${ok ? "var(--ok)" : "var(--bad)"};margin-bottom:14px">
       ${ok ? I.check("var(--ok)") : I.x("var(--bad)")}
