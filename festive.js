@@ -68,7 +68,7 @@ render = function () { _xmRender(); xmDecorate(); document.body.classList.toggle
 
 (function () {
   const css = `
-  .xm-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  .xm-layer { position: fixed; inset: 0; pointer-events: none; z-index: -1; overflow: hidden; }   /* -1: behind cards and text, above the page color */
   .xm-lights { position: absolute; top: 0; left: 0; right: 0; height: 26px; color: rgba(148,163,184,.45); }
   .xm-lights svg { position: absolute; inset: 0; width: 100%; height: 20px; }
   .xm-bulb { position: absolute; width: 7px; height: 10px; margin-left: -3.5px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;

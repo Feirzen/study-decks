@@ -187,14 +187,35 @@ function heroBoons(hero) {
   while (out.length < n) out.push(null);
   return out;
 }
-function rollBoon(exclude) {
+/* luck: every common or uncommon roll in a row builds the hero's luck (h.luck, 0-8), which
+   tilts the next roll toward rare and legendary. A rare or legendary resets it; chaos leaves it.
+   At full luck the roll is a sure rare or better. */
+const LUCK_MAX = 8;
+function luckOf(hero) { return Math.max(0, Math.min(LUCK_MAX, (hero && hero.luck) || 0)); }
+function rollBoon(exclude, hero) {
+  const n = luckOf(hero), w = {};
+  for (const k in RARITY) w[k] = RARITY[k].w;
+  if (n >= LUCK_MAX) { w.common = 0; w.uncommon = 0; w.chaos = 0; w.rare = 75; w.legendary = 25; }
+  else if (n) { w.rare += 5 * n; w.legendary += 1.5 * n; }
   let total = 0;
-  for (const k in RARITY) total += RARITY[k].w;
+  for (const k in w) total += w[k];
   let x = Math.random() * total, tier = "common";
-  for (const k in RARITY) { x -= RARITY[k].w; if (x <= 0) { tier = k; break; } }
+  for (const k in w) { x -= w[k]; if (x <= 0 && w[k] > 0) { tier = k; break; } }
   let pool = BOONS.filter(b => b.r === tier && !(exclude || []).includes(b.id));
   if (!pool.length) pool = BOONS.filter(b => !(exclude || []).includes(b.id));
-  return pool[Math.floor(Math.random() * pool.length)];
+  const nb = pool[Math.floor(Math.random() * pool.length)];
+  if (hero) {
+    hero.luckWas = n;
+    if (nb.r === "common" || nb.r === "uncommon") hero.luck = Math.min(LUCK_MAX, n + 1);
+    else if (nb.r === "rare" || nb.r === "legendary") hero.luck = 0;
+  }
+  return nb;
+}
+function luckNote(hero) {
+  const n = luckOf(hero);
+  if (!n) return "";
+  return n >= LUCK_MAX ? `<span style="color:${RARITY.legendary.color}">🍀 Max luck: this roll is a sure rare or better.</span>`
+    : `<span style="color:${RARITY.rare.color}">🍀 Luck ${n}/${LUCK_MAX}: better odds of rare and legendary.</span>`;
 }
 
 /* trophy perks: each story's perk counts once, however many times won */
@@ -608,11 +629,11 @@ function lvlPick(kind, id) {
 function lvlRoll(i) {
   const b = S.battle, s = b.s, h = b.h, slots = heroBoons(h);
   if (!(i >= 0 && i < slots.length)) return;          // never roll into a slot that doesn't exist
-  const old = slots[i], nb = rollBoon(slots.filter(Boolean));
+  const old = slots[i], nb = rollBoon(slots.filter(Boolean), h);
   slots[i] = nb.id;
   h.boons = slots; h.boonsAt = Date.now();
   if (!b.lvl.free) s.picks--;
-  b.lvl = { stage: "reveal", boon: nb.id, old, slot: i, before: slots.map((x, k) => k === i ? old : x) };
+  b.lvl = { stage: "reveal", boon: nb.id, old, slot: i, before: slots.map((x, k) => k === i ? old : x), luckPaid: (h.luckWas || 0) >= 2 && (nb.r === "rare" || nb.r === "legendary"), luckNow: luckOf(h) };
   sfx.bReel(nb.r);
   saveAdv(); saveHeroes();
   rerender();
@@ -1227,6 +1248,7 @@ function viewLevelUp() {
         <div class="boonname">${esc(bn.name)}</div>
         <div class="dim" style="font-size:14px;line-height:1.5">${esc(bn.text)}</div>
         ${L.old && L.old !== bn.id ? `<div class="muted" style="font-size:12px;margin-top:6px">Replaced ${esc(boonById(L.old).name)}.</div>` : ""}
+        ${L.luckPaid ? `<div style="font-size:12px;margin-top:6px;color:${R.color}">🍀 Your luck paid off. It resets now.</div>` : L.luckNow ? `<div class="muted" style="font-size:12px;margin-top:6px">🍀 Luck ${L.luckNow}/${LUCK_MAX} for your next roll.</div>` : ""}
         <button class="primary" data-act="lvlDone" style="background:${R.color};color:#111;margin-top:14px">Continue →</button>
       </div>
     </div>`;
@@ -1257,7 +1279,7 @@ function viewLevelUp() {
   if (L.stage === "free") {
     return `<div class="lvlpanel tex">${head}
       <div class="lvlopts"><button class="card lvlopt" data-act="lvlPick" data-k="boon"><div class="lvloptname">🎲 Roll it</div>
-      <div class="muted" style="font-size:13px">${slots.includes(null) ? "Goes into your empty slot." : "You'll pick which slot to gamble."}</div></button></div></div>`;
+      <div class="muted" style="font-size:13px">${slots.includes(null) ? "Goes into your empty slot." : "You'll pick which slot to gamble."}</div>${luckOf(h) ? `<div style="font-size:12px;margin-top:4px">${luckNote(h)}</div>` : ""}</button></div></div>`;
   }
   const cap = statCap(s);
   const allKnown = C.specials.every(x => s.learned.includes(x.id));
@@ -1276,11 +1298,24 @@ function viewLevelUp() {
         <div class="muted" style="font-size:13px">${hpMax ? capNote : `+20 max HP (now ${maxHpOf(s, h)}) and a full heal. ${s.hpPicks || 0}/${cap}.`}</div></button>
       ${learnCard}
       <button class="card lvlopt" data-act="lvlPick" data-k="boon"><div class="lvloptname">🎲 ${full ? "Reroll a boon" : "Roll a boon"}</div>
-        <div class="muted" style="font-size:13px">${full ? "Pick one of your " + slots.length + " boons to gamble for a new one." : "Fills an empty boon slot. Rarer is stronger; chaos is pure spectacle."}</div></button>
+        <div class="muted" style="font-size:13px">${full ? "Pick one of your " + slots.length + " boons to gamble for a new one." : "Fills an empty boon slot. Rarer is stronger; chaos is pure spectacle."}</div>${luckOf(h) ? `<div style="font-size:12px;margin-top:4px">${luckNote(h)}</div>` : ""}</button>
     </div>
     ${S.screen === "map" ? `<button class="ghost" data-act="lvlLater" style="margin-top:10px">Later (keep exploring)</button>` : ""}</div>`;
 }
 
+/* frozen foe: a jagged shell of ice with shards around it (crispEdges keeps the pixel look) */
+const ICE_SHELL = `<div class="iceblock"><svg viewBox="-6 -8 52 58" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
+  <polygon class="ice-back" points="5,48 2,31 6,17 13,9 20,12 28,5 35,15 38,30 35,48"/>
+  <polygon class="ice-shard" points="2,31 -4,20 6,24"/>
+  <polygon class="ice-shard" points="13,9 14,-2 19,11"/>
+  <polygon class="ice-shard" points="28,5 33,0 32,10"/>
+  <polygon class="ice-shard" points="38,30 45,22 37,20"/>
+  <polygon class="ice-shard" points="-3,48 1,38 7,48"/>
+  <polygon class="ice-shard" points="33,48 40,37 44,48"/>
+  <polyline class="ice-glint" points="9,40 8,26 12,18"/>
+  <polyline class="ice-glint" points="29,12 33,20"/>
+  <polyline class="ice-crack" points="20,12 22,22 18,30 21,40"/>
+</svg></div>`;
 const SLASH = `<div class="slashpx"></div>`;
 const CLAW = `<div class="clawpx"></div>`;
 const BOLT = '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>';
@@ -1375,7 +1410,7 @@ function viewBattle() {
     let ex = t === "heroAttack" ? strike + hitTag + stuck : "";
     if ((t === "foeEnter" || t === "enter") && fx.carry) ex += `<div class="dmg" style="color:${C.color};--d:.75s">-${fx.carry} carried</div>`;
     if (t === "foeEnter" && b.enemy.boss) ex += `<div class="bossbang">!</div>`;
-    if (frozen) ex += `<div class="iceblock"></div>`;
+    if (frozen) ex += ICE_SHELL;
     if (t === "enemyAttack" && fx.thorned) ex += `<div class="dmg" style="color:#fca5a5;--d:.5s">-1 thorns</div>`;
     enemy = fighterHtml(b.enemy.key, { side: "enemy", id: "enemySlot", flip: true, act: enemyAct, actStyle: enemyStyle, plate, extra: ex, scale: b.enemy.scale, cls: frozen ? "frozen" : "" });
   }
