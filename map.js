@@ -531,9 +531,17 @@ function bumpDoor(rm) {
 /* ===================== INTERACTION ===================== */
 function say(text, actions, title, then) { S.mapDlg = { text, actions: actions || null, title: title || null, then: then || null }; render(); }
 /* closing a dialog can hand out what it promised */
+/* free boon rolls (shrines, the stranger's gift...) are saved on the run until you use them,
+   so walking into a fight or leaving the map never throws one away */
+function grantFreeRoll(src) {
+  const b = S.battle; if (!b) return;
+  b.s.freeRolls = (b.s.freeRolls || 0) + 1;
+  b.lvl = { stage: "free", free: true, src };
+  saveAdv();
+}
 function closeDlg() {
   const d = S.mapDlg; S.mapDlg = null;
-  if (d && d.then === "gift") S.battle.lvl = { stage: "free", free: true, src: "npc" };
+  if (d && d.then === "gift") grantFreeRoll("npc");
   else if (S.battle.s.picks > 0 && !S.battle.lvl) S.battle.lvl = { stage: "choose" };
   render();
 }
@@ -652,7 +660,7 @@ function mapQNext() {
   if (Q && Q.result && Q.result.more) { Q.result = null; return mapNextQ(); }
   const gift = Q && Q.result && Q.result.gift;
   S.mapQ = null; resetQ();
-  if (gift) b.lvl = { stage: "free", free: true, src: "shrine" };
+  if (gift) grantFreeRoll("shrine");
   else if (b.s.picks > 0) b.lvl = { stage: "choose" };
   sfx.tick();
   render();
@@ -728,6 +736,7 @@ function viewMap() {
             <div class="hudlabel"><span>Lv ${levelOf(h.xp)} ${esc(C.name)}</span><b style="color:var(--muted)">${diffOf(s).label}</b></div>
             <ul class="goals">${goals}</ul>
             ${s.picks > 0 && !b.lvl ? `<button class="primary lvlnow" data-act="mapLevel">★ Level up! (${s.picks})</button>` : ""}
+            ${s.freeRolls > 0 && !b.lvl ? `<button class="primary lvlnow" data-act="mapFreeRoll">★ Free boon roll${s.freeRolls > 1 ? "s" : ""} (${s.freeRolls})</button>` : ""}
           </div>
         </div>
       </div>
@@ -979,7 +988,7 @@ function mapLoop(now) {
   mapWeather(g, dt, F.scene, amb);
   // ---------- darkness with torch + hero light ----------
   if (typeof mazeDark === "function" && mazeDark(s, rm)) mazeShade(g, s, rm, L, dt);
-  else if (F.dark) {
+  else if (F.dark && rm.trial !== "arena") {       // the Arena keeps its lights on, even on a dark floor
     const dc = MS.cache.dark || (MS.cache.dark = document.createElement("canvas"));
     dc.width = RW * T; dc.height = RH * T;
     const d = dc.getContext("2d");

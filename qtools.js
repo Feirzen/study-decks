@@ -109,7 +109,6 @@
     });
     // keys typed in a card never reach the app (Backspace would leave the screen, 1-4 would answer)
     el.addEventListener("keydown", ev => ev.stopPropagation());
-    el.addEventListener("click", ev => ev.stopPropagation());
   }
   function card(id, title, extraBar, body) {
     let el = document.getElementById("qt-" + id);
@@ -155,10 +154,17 @@
       return `<button class="qt-k ${cls}" data-k="${k}" title="${k === "EE" ? "Times ten to the power (type E)" : k}">${label}</button>`;
     }).join("")).join("");
     const el = card("calc", "Calculator",
-      `<button class="qt-mode" title="Angles in degrees or radians">${mem.rad ? "RAD" : "DEG"}</button>`,
+      `<button class="qt-histbtn" title="Past calculations">History</button><button class="qt-mode" title="Angles in degrees or radians">${mem.rad ? "RAD" : "DEG"}</button>`,
       `<div class="qt-screen"><input class="qt-in" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="0" aria-label="Expression"><div class="qt-out-line" aria-live="polite"></div></div>
+       <div class="qt-hist" hidden><div class="qt-hist-top"><span>Select any line to copy it. Tap ↵ to reuse an answer.</span><button class="qt-hist-clear">Clear</button></div><div class="qt-hist-list"></div></div>
        <div class="qt-keys">${keys}</div>`);
     const inp = el.querySelector(".qt-in"), outL = el.querySelector(".qt-out-line");
+    const histBox = el.querySelector(".qt-hist"), histList = el.querySelector(".qt-hist-list");
+    function drawHist() {
+      const hs = mem.hist || [];
+      histList.innerHTML = hs.length ? hs.map((x, i) => `<div class="qt-hrow"><span class="qt-hx">${esc(x.e)} = <b>${esc(x.r)}</b></span><button class="qt-huse" data-i="${i}" title="Use this answer">↵</button></div>`).join("")
+        : `<div class="muted" style="padding:6px 2px;font-size:12px">Nothing yet. Answers show up here after you press =.</div>`;
+    }
     const preview = () => {
       const v = inp.value.trim();
       if (!v) { outL.textContent = mem.ans !== undefined ? "ans = " + fmt(mem.ans) : ""; outL.classList.remove("err"); return; }
@@ -166,7 +172,7 @@
     };
     const equals = () => {
       const v = inp.value.trim(); if (!v) return;
-      try { const r = evaluate(v); mem.ans = r; remember(); outL.textContent = v + " ="; inp.value = fmt(r).replace(" × 10", "E").replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g, ch => ({ "⁻": "-", "⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6, "⁷": 7, "⁸": 8, "⁹": 9 })[ch]); el.classList.remove("shake"); }
+      try { const r = evaluate(v); mem.ans = r; mem.hist = [{ e: v, r: fmt(r) }].concat(mem.hist || []).slice(0, 30); remember(); drawHist(); outL.textContent = v + " ="; inp.value = fmt(r).replace(" × 10", "E").replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g, ch => ({ "⁻": "-", "⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6, "⁷": 7, "⁸": 8, "⁹": 9 })[ch]); el.classList.remove("shake"); }
       catch (e) { outL.textContent = "Check that one"; outL.classList.add("err"); el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
     };
     const insert = txt => {
@@ -176,6 +182,14 @@
     };
     if (el.dataset.wired) { inp.focus(); return; }
     el.dataset.wired = "1";
+    drawHist();
+    el.querySelector(".qt-histbtn").addEventListener("click", ev => { histBox.hidden = !histBox.hidden; ev.target.classList.toggle("on", !histBox.hidden); });
+    el.querySelector(".qt-hist-clear").addEventListener("click", () => { mem.hist = []; remember(); drawHist(); });
+    histList.addEventListener("click", ev => {
+      const u = ev.target.closest(".qt-huse"); if (!u) return;
+      const x = (mem.hist || [])[+u.dataset.i]; if (!x) return;
+      insert(x.r.replace(" × 10", "E").replace(/[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]/g, ch => ({ "⁻": "-", "⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6, "⁷": 7, "⁸": 8, "⁹": 9 })[ch]));
+    });
     inp.addEventListener("input", preview);
     inp.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === "=") { ev.preventDefault(); equals(); } else if (ev.key === "Escape") closeCard("calc"); });
     el.querySelector(".qt-mode").addEventListener("click", ev => { mem.rad = !mem.rad; remember(); ev.target.textContent = mem.rad ? "RAD" : "DEG"; preview(); });
@@ -276,6 +290,17 @@
 .qt-grip { color: var(--dim); font-size: 13px; }
 .qt-x, .qt-mode { border: 1px solid var(--border2); background: var(--surface2); color: var(--text); border-radius: 999px; cursor: pointer; font: inherit; }
 .qt-x { width: 26px; height: 26px; font-size: 12px; padding: 0; }
+.qt-histbtn { border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); border-radius: 999px; cursor: pointer; font: 700 11px ui-sans-serif, system-ui, sans-serif; padding: 4px 9px; }
+.qt-histbtn.on { color: var(--accent); border-color: var(--accent); }
+.qt-hist { margin: 0 10px 8px; border: 1px solid var(--border); border-radius: 11px; background: var(--bg); padding: 6px 8px; }
+.qt-hist-top { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.qt-hist-top span { flex: 1; }
+.qt-hist-clear { border: 0; background: none; color: var(--bad); font: 700 11px ui-sans-serif, system-ui, sans-serif; cursor: pointer; }
+.qt-hist-list { max-height: 150px; overflow-y: auto; }
+.qt-hrow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid var(--border); }
+.qt-hrow:first-child { border-top: 0; }
+.qt-hx { flex: 1; font: 12.5px ui-monospace, "SF Mono", Menlo, Consolas, monospace; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; cursor: text; }
+.qt-huse { border: 1px solid var(--border2); background: var(--surface2); color: var(--text); border-radius: 7px; width: 26px; height: 24px; cursor: pointer; padding: 0; }
 .qt-mode { font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 4px 9px; color: var(--accent); }
 .qt-screen { margin: 0 10px 8px; padding: 8px 10px; border-radius: 11px; background: var(--bg); border: 1px solid var(--border); }
 .qt-in { width: 100%; border: 0; outline: none; background: transparent; color: var(--text); text-align: right;
