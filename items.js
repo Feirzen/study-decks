@@ -4,6 +4,20 @@
    Also: the trap ambush on the map gets a jump-scare animation. */
 
 const ITEM_ART = {
+  bag: { name: "Backpack", pal: { o: "#1c1209", b: "#8b5a2b", B: "#b7793f", h: "#e0a868", d: "#5c3a1a", s: "#3f2a14", y: "#facc15" }, rows: [
+    "....oooo....",
+    "...oo..oo...",
+    "..oooooooo..",
+    ".ohBBBBBBbo.",
+    ".oBBBBBBBbo.",
+    "sodddyydddos",
+    "sobbbyybbbos",
+    "sobooooooobs",
+    "sobohBBBdobs",
+    "sobobbbbdobs",
+    "sobooooooobs",
+    "sobbbbbbbbds",
+    ".oooooooooo."] },
   tome: { name: "Tome of Memory", pal: { o: "#1c1917", p: "#5b21b6", P: "#8b5cf6", g: "#f59e0b", G: "#fde68a", w: "#f5f5f4", W: "#a8a29e", r: "#e11d48" }, rows: [
     ".oooooooooo.",
     "oPPPPPPPPPgo",
@@ -164,7 +178,7 @@ function bagItems(s, h) {
 }
 function bagHtml(s, h) {
   const its = bagItems(s, h);
-  return `<button class="bagbtn" data-bag="open" data-nonav="1" title="Your bag">🎒${its.length ? its.map(x => `<span class="bagchip">${itemIcon(x.id, 1.5)}${x.n > 1 ? "×" + x.n : ""}</span>`).join("") : `<span class="bagempty">Bag</span>`}</button>`;
+  return `<button class="bagbtn" data-bag="open" data-nonav="1" title="Your bag">${itemIcon("bag", 1.75)}${its.length ? its.map(x => `<span class="bagchip">${itemIcon(x.id, 1.5)}${x.n > 1 ? "×" + x.n : ""}</span>`).join("") : `<span class="bagempty">Bag</span>`}</button>`;
 }
 function bagModalHtml() {
   const b = S.battle; if (!b) return "";
@@ -264,7 +278,7 @@ canvas.itemic.pop { animation: itemPop .55s cubic-bezier(.2,1.6,.4,1) both, item
 .bagchip { display: inline-flex; align-items: center; gap: 3px; font: 700 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--text);
   background: var(--surface2); border: 1px solid var(--border2); border-radius: 999px; padding: 1px 7px 1px 4px; margin-left: 4px; vertical-align: middle; }
 .maplist .itemic { margin-right: 4px; }
-.bagbtn { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; line-height: 1; padding: 3px 8px 3px 6px; margin-left: 4px; vertical-align: middle;
+.bagbtn { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; line-height: 1; padding: 3px 8px 3px 6px; margin-left: 4px; vertical-align: middle;
   border-radius: 999px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); cursor: pointer; transition: transform .15s ease, border-color .2s ease; }
 .bagbtn:hover { transform: translateY(-1px); border-color: var(--accent); }
 .bagbtn .bagchip { margin-left: 2px; padding: 1px 5px 1px 3px; border: 0; background: transparent; }

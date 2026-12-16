@@ -785,7 +785,7 @@ function submitBattle() {
         if (s.diff === "hard" || s.fightHurt === false) {
           h.tomes = (h.tomes || 0) + 1;
           b.lastHit.tome = s.diff === "hard" ? "Beat a boss on Hard" : "Flawless boss fight";
-          if (typeof itemToast === "function") itemToast("tome", b.lastHit.tome + ". Open your bag 🎒 to use it anytime, for free.", 1.4);
+          if (typeof itemToast === "function") itemToast("tome", b.lastHit.tome + ". Open your bag to use it anytime, for free.", 1.4);
         }
         if (dead.final && !s.cleared) {
           s.cleared = true; b.victory = true;
