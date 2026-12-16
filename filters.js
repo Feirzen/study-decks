@@ -129,6 +129,8 @@ function optionsHtml() {
     <button class="fx-opt" data-act="fxOpt" data-k="noConf">
       <span><b>Confidence Checks</b><span class="muted">The red / yellow / green pop-up after you finish an objective's questions. Turn off for fast cramming.</span></span>${fxToggle(!settings.noConf)}</button>
     ${S.set ? `<div class="eyebrow fx-h">Battle</div>
+    <button class="fx-opt" data-act="fxOpt" data-k="quietLvl">
+      <span><b>Level-up pop-ups</b><span class="muted">On the map, the level-up screen opens by itself when you gain a new level. Off: it never pops up, and you spend levels from the ★ Level up button whenever you want.</span></span>${fxToggle(!settings.quietLvl)}</button>
     <button class="fx-opt" data-act="fxScrolls">
       <span><b>Scrolls of Wisdom</b><span class="muted">Learning pages pop up as you reach them in Battle. Set for this deck only.</span></span>${fxToggle(!progress.noScrolls)}</button>` : ""}
     <button class="primary" data-act="closeModal" style="background:var(--accent);margin-top:16px">Done</button>

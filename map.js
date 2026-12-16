@@ -335,7 +335,7 @@ function enterMap(banner) {
   S.mapDlg = null; S.mapQ = null;
   if (!ms.entered) { ms.entered = true; MS.banner = { text: floorTitle(s, s.floor), sub: storyOf(s).title, t: 0 }; }
   else if (banner) MS.banner = { text: banner, sub: "", t: 0 };
-  if (s.picks > 0 && !b.lvl) b.lvl = { stage: "choose" };
+  if (lvlAuto(s) && !b.lvl) b.lvl = { stage: "choose" };
   if (!settings.mapHelpHidden && !S.mapHelpSeen) S.mapHelpOpen = true;
   persistMap();
   S.screen = "map";
@@ -533,6 +533,14 @@ function say(text, actions, title, then) { S.mapDlg = { text, actions: actions |
 /* closing a dialog can hand out what it promised */
 /* free boon rolls (shrines, the stranger's gift...) are saved on the run until you use them,
    so walking into a fight or leaving the map never throws one away */
+/* level-ups on the map only pop up when a NEW one arrives. "Later" remembers how many you've
+   already put off (run.picksSeen), and the Options switch "Level-up pop-ups" turns them off
+   completely. The ★ Level up button on the HUD always works. */
+function lvlAuto(s) {
+  if (!s || !(s.picks > 0) || settings.quietLvl) return false;
+  if ((s.picksSeen || 0) > s.picks) s.picksSeen = s.picks;
+  return s.picks > (s.picksSeen || 0);
+}
 function grantFreeRoll(src) {
   const b = S.battle; if (!b) return;
   b.s.freeRolls = (b.s.freeRolls || 0) + 1;
@@ -542,7 +550,7 @@ function grantFreeRoll(src) {
 function closeDlg() {
   const d = S.mapDlg; S.mapDlg = null;
   if (d && d.then === "gift") grantFreeRoll("npc");
-  else if (S.battle.s.picks > 0 && !S.battle.lvl) S.battle.lvl = { stage: "choose" };
+  else if (lvlAuto(S.battle.s) && !S.battle.lvl) S.battle.lvl = { stage: "choose" };
   render();
 }
 function interact(o) {
@@ -588,7 +596,7 @@ function interact(o) {
 function grantXp(n) {
   const b = S.battle;
   const leveled = gainXp(Math.round(n * (1 + mods(b.s, b.h).xp)));
-  if (leveled) { sfx.bLevel(); MS.lvlFlash = 0; }
+  if (leveled) { if (!settings.quietLvl) sfx.bLevel(); MS.lvlFlash = 0; }
   return leveled;
 }
 /* questions on the map: chests (1) and shrines (3 in a row) */
@@ -661,7 +669,7 @@ function mapQNext() {
   const gift = Q && Q.result && Q.result.gift;
   S.mapQ = null; resetQ();
   if (gift) grantFreeRoll("shrine");
-  else if (b.s.picks > 0) b.lvl = { stage: "choose" };
+  else if (lvlAuto(b.s)) b.lvl = { stage: "choose" };
   sfx.tick();
   render();
 }
