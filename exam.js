@@ -98,7 +98,7 @@ function examCard() {
         <div class="ex-badge">${best !== null ? best + "%" : "📝"}</div>
       </div>
     </button>
-    ${ex.sheet ? `<button class="chip ex-sheetbtn" data-act="examSheet">📄 Equation sheet</button>` : ""}`;
+    ${sheetImgs(S.set).length ? `<button class="chip ex-sheetbtn" data-act="examSheet">📄 Equation sheet</button>` : ""}`;
 }
 
 /* ---------- screens ---------- */
@@ -125,7 +125,7 @@ function viewExamIntro() {
         </ul>
       </div>
     </div>
-    ${ex.sheet ? `<button class="ghost" data-act="examSheet" style="width:100%;margin-bottom:10px">📄 Open the equation sheet</button>` : ""}
+    ${sheetImgs(S.set).length ? `<button class="ghost" data-act="examSheet" style="width:100%;margin-bottom:10px">📄 Open the equation sheet</button>` : ""}
     ${resumable ? `<button class="primary" data-act="examResume" style="background:var(--star);color:#1a1a1a;margin-bottom:10px">Resume (${Object.keys(att.sel).length}/${n} answered) →</button>
       <button class="ghost" data-act="examStart" style="width:100%">Start over</button>`
       : `<button class="primary" data-act="examStart" style="background:var(--star);color:#1a1a1a">${h.length ? "Take it again" : "Start the exam"} →</button>`}
@@ -232,17 +232,29 @@ function viewExamResult() {
   </div>`;
 }
 
-/* ---------- equation sheet modal ---------- */
+/* ---------- equation sheet ----------
+   Only the real sheet handed out on the exam is shown, as pictures: set.exam.sheetImg is a path
+   or a list of paths / {src, cap}. A typed set.exam.sheet is kept as notes but never shown. */
+function sheetImgs(set) {
+  const raw = set && set.exam && set.exam.sheetImg;
+  if (!raw) return [];
+  return (Array.isArray(raw) ? raw : [raw]).map(x => typeof x === "string" ? { src: x } : x).filter(x => x && x.src);
+}
+function sheetImgsHtml(set) {
+  return sheetImgs(set).map(x => `<figure class="sh-fig"><img src="${esc(x.src)}" alt="${esc(x.cap || "Equation sheet")}" loading="lazy" data-shzoom="1" title="Tap to zoom">${x.cap ? `<figcaption>${esc(x.cap)}</figcaption>` : ""}</figure>`).join("");
+}
 function examSheetHtml() {
-  const sh = S.set.exam.sheet;
   return `<div class="rd-head">
-      <div><div class="eyebrow" style="color:var(--accent)">Allowed on the exam</div>
+      <div><div class="eyebrow" style="color:var(--accent)">The real sheet from the exam</div>
       <div style="font-size:20px;font-weight:bold;margin-top:4px">Equation sheet</div></div>
       <button class="rd-x" data-act="closeModal" aria-label="Close">✕</button>
-    </div>
-    ${sh.map(g => `<div class="ex-sh"><div class="eyebrow" style="margin:0 0 8px">${esc(g.group)}</div>
-      ${g.rows.map(r => `<div class="ex-sh-row"><span>${esc(r[0])}</span><code>${esc(r[1])}</code></div>`).join("")}</div>`).join("")}`;
+    </div>${sheetImgsHtml(S.set)}`;
 }
+document.addEventListener("click", ev => {
+  const im = ev.target.closest("img[data-shzoom]"); if (!im) return;
+  im.classList.toggle("zoomed");
+  if (im.classList.contains("zoomed")) { const r = im.getBoundingClientRect(), box = im.closest(".qt-sheet-body, .modal"); if (box) box.scrollLeft = Math.max(0, (ev.clientX - r.left) - box.clientWidth / 2); }
+});
 
 /* ---------- events ---------- */
 function examGoto(scr) { goto(scr); examTimerSync(); }
@@ -327,6 +339,10 @@ window.addEventListener("pagehide", () => { if (S.exam && S.exam.attempt) examSa
 @media (prefers-reduced-motion: reduce) { .ex-in { animation: none; } }
 .ex-badge { font-size: 22px; font-weight: bold; color: var(--star); }
 .ex-sheetbtn { margin-top: 10px; width: 100%; justify-content: center; }
+.sh-fig { margin: 0 0 12px; overflow-x: auto; }
+.sh-fig img { display: block; width: 100%; height: auto; border-radius: 8px; background: #fff; cursor: zoom-in; }
+.sh-fig img.zoomed { width: 220%; max-width: none; cursor: zoom-out; }
+.sh-fig figcaption { font-size: 12px; color: var(--muted); margin-top: 5px; }
 .ex-hist { display: flex; justify-content: space-between; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; background: var(--surface); font-size: 14px; }
 .ex-hist span { color: var(--dim); }
 .ex-clock { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--dim); background: var(--surface2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; }
