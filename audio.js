@@ -8,6 +8,9 @@
    playing whenever its own player isn't on screen.
    Remembers playback speed (fc:audioSpeed) and where you left off in
    each track (fc:audioPos:<file>). Loaded after exam.js.
+   Captions: tracks listed in captions.json have <track>.cc.json next to the
+   mp3 ([start, end, line] cues, made by tools/audio/captions.py). CC turns a
+   one-line caption bar on (fc:audioCC), Aa on that bar sizes it (fc:audioCCSize).
    =================================================================== */
 
 const AUD = { el: null, file: null, title: "", sub: "" };
@@ -69,7 +72,10 @@ function audPlayer(file, title, sub, secs, big) {
       <input class="au-range" type="range" min="0" max="${Math.round(dur) || 1}" step="1" value="${Math.round(cur)}" data-file="${esc(file)}" aria-label="Seek" data-nonav>
       <div class="au-time"><span class="au-cur">${audFmt(cur)}</span><span>${audFmt(dur)}</span></div>
     </div>
-    <button class="au-sp" data-act="audSpeed" title="Playback speed">${audSpeed()}x</button>
+    <div class="au-side">
+      <button class="au-sp" data-act="audSpeed" title="Playback speed">${audSpeed()}x</button>
+      ${ccHas(file) ? `<button class="au-cc ${ccOn() ? "on" : ""}" data-act="audCC" aria-pressed="${ccOn()}" title="Captions">CC</button>` : ""}
+    </div>
   </div>`;
 }
 const AU_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
@@ -111,6 +117,7 @@ function audPaint() {
     const t = box.querySelectorAll(".au-time span")[1]; if (t && a.duration) t.textContent = audFmt(a.duration);
   });
   audMini();
+  ccPaint();
 }
 
 /* is this track's full player actually on screen and usable right now?
@@ -174,6 +181,13 @@ document.addEventListener("click", ev => {
     document.querySelectorAll(".au-sp").forEach(b => b.textContent = s + "x");
     return;
   }
+  if (act === "audCC") {
+    ev.stopPropagation();
+    lsSet("fc:audioCC", !ccOn());
+    document.querySelectorAll(".au-cc").forEach(b => { b.classList.toggle("on", ccOn()); b.setAttribute("aria-pressed", ccOn()); });
+    return ccPaint();
+  }
+  if (act === "audCCSize") { ev.stopPropagation(); lsSet("fc:audioCCSize", (ccSize() + 1) % CC_SIZES.length); return ccPaint(true); }
   if (act === "audStop") { if (AUD.el) { AUD.el.pause(); lsSet("fc:audioPos:" + AUD.file, AUD.el.currentTime); } AUD.file = null; return audMini(); }
 }, true);
 document.addEventListener("input", ev => {
@@ -208,6 +222,53 @@ document.addEventListener("keydown", ev => {
   const b = onPage.querySelector(".au-btn");   // nothing loaded yet: start the first player on the page
   audPlay(b.dataset.file, b.dataset.title, b.dataset.sub);
 }, true);
+
+/* ---------- captions ---------- */
+const CC = { list: null, cues: {}, file: null, line: -1 };
+const CC_SIZES = [15, 18, 22, 27];
+function ccOn() { return lsGet("fc:audioCC", false) === true; }
+function ccSize() { const n = lsGet("fc:audioCCSize", 1); return n >= 0 && n < CC_SIZES.length ? n : 1; }
+function ccHas(file) { return !!(CC.list && CC.list.has(file)); }
+fetch("captions.json").then(r => r.ok ? r.json() : []).then(l => {
+  CC.list = new Set(Array.isArray(l) ? l : []);
+  if (CC.list.size && typeof S !== "undefined" && document.querySelector("#app .au")) render();   // add the CC buttons
+}).catch(() => { CC.list = new Set(); });
+function ccCues(file) {
+  if (CC.cues[file] !== undefined) return CC.cues[file];
+  CC.cues[file] = null;   // loading
+  fetch(file.replace(/\.mp3$/, ".cc.json")).then(r => r.ok ? r.json() : []).then(c => { CC.cues[file] = Array.isArray(c) ? c : []; ccPaint(); })
+    .catch(() => { CC.cues[file] = []; });
+  return null;
+}
+/* one line at a time, along the bottom; sits just above the mini player when that's up */
+function ccPaint(sizeOnly) {
+  let bar = document.getElementById("auCC");
+  const a = AUD.el;
+  const live = a && AUD.file && !a.ended && (a.currentTime > 0 || !a.paused);
+  const cues = live && ccOn() && ccHas(AUD.file) ? ccCues(AUD.file) : null;
+  document.body.classList.toggle("cc-up", !!(cues && cues.length));
+  if (!cues || !cues.length) { if (bar) { bar.classList.remove("up"); CC.line = -1; } return; }
+  if (!bar) {
+    bar = document.createElement("div"); bar.id = "auCC"; bar.setAttribute("aria-live", "off");
+    bar.innerHTML = `<div class="cc-line"></div><button class="cc-aa" data-act="audCCSize" aria-label="Caption size" title="Caption size"><small>A</small>A</button>`;
+    document.body.appendChild(bar);
+  }
+  bar.style.setProperty("--cc", CC_SIZES[ccSize()] + "px");
+  bar.classList.toggle("over", !!document.querySelector("#auMini.up"));
+  const t = a.currentTime + 0.12;   // a hair early reads better than a hair late
+  let i = CC.line;
+  if (!(cues[i] && cues[i][0] <= t && (cues[i + 1] ? cues[i + 1][0] > t : true))) {
+    let lo = 0, hi = cues.length - 1; i = 0;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (cues[m][0] <= t) { i = m; lo = m + 1; } else hi = m - 1; }
+  }
+  const el = bar.querySelector(".cc-line");
+  if (CC.file !== AUD.file || i !== CC.line) {
+    CC.file = AUD.file; CC.line = i;
+    el.textContent = cues[i][0] <= t ? cues[i][2] : "";
+    el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+  }
+  if (!sizeOnly) requestAnimationFrame(() => bar.classList.add("up"));
+}
 
 /* ---------- hooks ---------- */
 const _audBaseLesson = viewLesson;
@@ -280,6 +341,9 @@ render = function () { _audBaseRender(); audPaint(); };
 .au-t { font-size: 13.5px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
 .au-range { width: 100%; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; background: transparent; }
 .au-time { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.au-side { flex: 0 0 auto; display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.au-cc { background: var(--surface2); border: 1px solid var(--border); color: var(--dim); border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; letter-spacing: .5px; cursor: pointer; font-family: inherit; transition: background .2s, color .2s, border-color .2s; }
+.au-cc.on { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 .au-sp { flex: 0 0 auto; background: var(--surface2); border: 1px solid var(--border); color: var(--dim); border-radius: 999px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit; min-width: 50px; }
 .au-list { margin-bottom: 14px; }
 .pk-au { position: sticky; bottom: -22px; z-index: 2; margin: 14px -20px -22px; padding: 10px 20px 14px; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -10px 18px -12px var(--shadow); }
@@ -296,6 +360,18 @@ render = function () { _audBaseRender(); audPaint(); };
 body.aum-up #app { padding-bottom: 76px; }
 body.aum-up .modalbg { padding-bottom: 86px; }
 body.aum-up .modal.wide { max-height: calc(100vh - 120px); }
+#auCC { position: fixed; left: 50%; bottom: 14px; transform: translate(-50%, 12px); opacity: 0; pointer-events: none; width: min(640px, calc(100% - 24px)); display: flex; align-items: center; gap: 6px;
+  padding: 10px 8px 10px 16px; border-radius: 16px; color: #fff; background: rgba(12, 14, 20, .62); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid rgba(255,255,255,.14); box-shadow: 0 10px 30px rgba(0,0,0,.28); z-index: 9994; transition: transform .4s cubic-bezier(.22,.8,.3,1), opacity .3s ease, bottom .4s cubic-bezier(.22,.8,.3,1); }
+#auCC.up { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+#auCC.over { bottom: 84px; }
+.cc-line { flex: 1; min-width: 0; font-size: var(--cc, 18px); line-height: 1.3; font-weight: 600; text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,.4); min-height: 1.3em; }
+.cc-line.in { animation: ccIn .28s ease-out both; }
+@keyframes ccIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cc-line.in { animation: none; } #auCC { transition: opacity .2s; } }
+.cc-aa { flex: 0 0 auto; align-self: flex-start; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); color: #fff; border-radius: 10px; padding: 4px 8px; font: 700 14px/1 system-ui, sans-serif; cursor: pointer; }
+.cc-aa small { font-size: 10px; margin-right: 1px; }
+body.cc-up #app { padding-bottom: 150px; }
 .aum-x { background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 6px 8px; }
 `;
   document.head.appendChild(st);
