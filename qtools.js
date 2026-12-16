@@ -199,14 +199,13 @@
   }
 
   /* ---------- equation sheet ---------- */
-  function sheetOf() { return S.set && S.set.exam && Array.isArray(S.set.exam.sheet) && S.set.exam.sheet.length ? S.set.exam.sheet : null; }
+  function sheetOf() { return typeof sheetImgs === "function" && sheetImgs(S.set).length ? true : null; }   // real sheet pictures only
   function openSheet() {
     const sh = sheetOf(); if (!sh) return;
     const old = document.getElementById("qt-sheet");
     if (old && old.dataset.set !== S.set.id) old.remove();
     const el = card("sheet", "Equation sheet", "",
-      `<div class="qt-sheet-body">${sh.map(g => `<div class="ex-sh"><div class="eyebrow" style="margin:0 0 8px">${esc(g.group)}</div>
-        ${g.rows.map(r => `<div class="ex-sh-row"><span>${esc(r[0])}</span><code>${esc(r[1])}</code></div>`).join("")}</div>`).join("")}</div>`);
+      `<div class="qt-sheet-body">${sheetImgsHtml(S.set)}<div class="muted" style="font-size:11.5px">Tap the sheet to zoom. Drag the corner to make this bigger.</div></div>`);
     el.dataset.set = S.set.id;
   }
 
@@ -265,7 +264,8 @@
   -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
   box-shadow: 0 18px 44px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08);
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; animation: qtIn .22s cubic-bezier(.2,.8,.2,1) both; }
-.qt-card.qt-sheet { width: min(360px, calc(100vw - 16px)); }
+.qt-card.qt-sheet { width: min(440px, calc(100vw - 16px)); resize: both; overflow: hidden; display: flex; flex-direction: column; min-width: 240px; min-height: 160px; }
+.qt-card.qt-sheet .qt-sheet-body { flex: 1; max-height: none; }
 .qt-card.qt-out { animation: qtOut .18s ease both; pointer-events: none; }
 .qt-card.dragging { box-shadow: 0 24px 60px rgba(0,0,0,.4); transition: none; }
 @keyframes qtIn { from { opacity: 0; transform: translateY(8px) scale(.97); } }
@@ -293,7 +293,8 @@
 .qt-k:active { transform: scale(.94); }
 .qt-card.shake { animation: qtShake .3s ease; }
 @keyframes qtShake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
-.qt-sheet-body { max-height: min(62vh, 520px); overflow-y: auto; padding: 0 12px 12px; font-family: Georgia, 'Times New Roman', serif; }
+.qt-sheet-body { max-height: min(62vh, 520px); overflow: auto; padding: 0 12px 12px; }
+.qt-card.qt-sheet:not([style*=height]) .qt-sheet-body { max-height: min(62vh, 520px); }
 @media (prefers-reduced-motion: reduce) { .qt-card, .qt-card.qt-out { animation: none; } }
 `;
   document.head.appendChild(st);
