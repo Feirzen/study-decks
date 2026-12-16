@@ -352,6 +352,7 @@ function floorStart(run, hero) {
 function fightStart(run, hero) {
   const m = mods(run, hero);
   run.fightHurt = false;                     // a flawless boss fight earns a Tome of Memory
+  run.bossP2 = false; run.bossBonus = 0;
   if (m.fightGuard) run.guard = true;
   if (m.fightCharge) run.charge = Math.max(run.charge, Math.min(maxChargeOf(run, hero), m.fightCharge));
 }
@@ -428,8 +429,8 @@ function openSlot(i) {
   };
   const b = S.battle;
   b.enemy = makeEnemy(s);
+  if (b.enemy.boss && s.bossP2) { b.enemy.p2 = true; b.enemy.p2bonus = s.bossBonus || 0; b.enemy.maxHits += b.enemy.p2bonus; }
   if (s.enemyHits != null) b.enemy.hits = Math.max(1, Math.min(b.enemy.maxHits, s.enemyHits));
-  if (b.enemy.boss && b.enemy.hits <= b.enemy.maxHits / 2) b.enemy.p2 = true;
   const mx = maxHpOf(s, h);
   s.hp = Math.min(s.hp, mx);
   if (s.hp <= 0) s.hp = mx;
@@ -727,8 +728,10 @@ function submitBattle() {
     const arch = bossArch(b.enemy);
     let trait = null;
     if (arch && !warded) {
-      if (arch.kind === "stone" && !sp && (h.cls === "knight" || h.cls === "ranger") && Math.random() < 0.3) { dmg = 0; trait = "It glanced off the stone hide!"; }
-      else if (arch.kind === "arcane" && sp && h.cls === "wizard" && dmg > 1) { dmg -= 1; trait = "The arcane ward soaked 1."; }
+      const p2 = b.enemy.p2;
+      if (arch.kind === "stone" && !sp && (h.cls === "knight" || h.cls === "ranger") && Math.random() < (p2 ? 0.45 : 0.3)) { dmg = 0; trait = "It glanced off the stone hide!"; }
+      else if (arch.kind === "arcane" && sp && (h.cls === "wizard" || p2) && dmg > 1) { dmg -= 1; trait = "The arcane ward soaked 1."; }
+      else if (arch.kind === "beast" && p2 && !sp && h.cls === "knight" && Math.random() < 0.3) { dmg = 0; trait = "It's in the air, your swing missed!"; }
       else if (arch.kind === "beast" && crit && dmg > 1) { dmg -= 1; trait = "The thick scales took 1 off the crit."; }
     }
     if (warded) dmg = 0;                     // the hit breaks a ward rune instead
@@ -749,9 +752,18 @@ function submitBattle() {
     const wasFrozen = s.frozen && !(sp && (sp.freeze || sp.stun));
     b.fx = { type: "heroAttack", special, style, crit, dmg, healed, popFrom: b.enemy.hits, popTo: before, max: b.enemy.maxHits, leveled, kazoo: m.fxs.includes("kazoo"), frozenHit: wasFrozen };
     b.lastHit = { special, crit, dmg, name: sp ? sp.name : null, surged: b.surged, ward: warded ? wardLeft(s) : null, wardKept, trait };
-    if (bossPhaseCheck(b.enemy)) {
-      b.fx.phase2 = true; b.lastHit.phase2 = true;
+    if (bossPhaseCheck(b.enemy, s)) {
+      b.fx.phase2 = true; b.lastHit.phase2 = true; b.lastHit.p2bonus = b.enemy.p2bonus;
+      b.fx.max = b.enemy.maxHits; b.fx.popFrom = b.enemy.hits;
       setTimeout(() => sfx.bBoss(), 450);
+    } else if (b.enemy.p2 && b.enemy.hits > 0 && !s.frozen && Math.random() < ((bossArch(b.enemy) || {}).fury || 0)) {
+      /* fury: a phase 2 boss can strike back even when you're right. It never knocks you out. */
+      let f = Math.round(damageFrom(s, true) * ((bossArch(b.enemy) || {}).dmg || 1) / 3);
+      if (h.cls === "knight") f = Math.round(f * 0.7);
+      f = Math.round(f * (1 - m.armor));
+      if (s.guard && !(sp && sp.guard)) { s.guard = false; f = 0; b.lastHit.furyBlocked = true; }
+      f = Math.min(f, s.hp - 1);
+      if (f > 0) { s.hp -= f; s.fightHurt = true; b.lastHit.fury = f; b.fx.fury = f; setTimeout(() => sfx.bHurt(), 700); }
     }
 
     if (b.enemy.hits <= 0) {
@@ -769,6 +781,7 @@ function submitBattle() {
       s.idx++;
       let newFloor = false;
       if (dead.boss) {
+        s.bossP2 = false; s.bossBonus = 0;
         if (s.diff === "hard" || s.fightHurt === false) {
           h.tomes = (h.tomes || 0) + 1;
           b.lastHit.tome = s.diff === "hard" ? "Beat a boss on Hard" : "Flawless boss fight";
@@ -817,8 +830,9 @@ function submitBattle() {
   } else {
     let dmg = damageFrom(s, b.enemy.boss);
     if (b.enemy.p2) dmg = Math.round(dmg * ((bossArch(b.enemy) || {}).dmg || 1));
-    const oozeHeal = (bossArch(b.enemy) || {}).kind === "ooze" && b.enemy.hits < b.enemy.maxHits && !((b.enemy.final || b.enemy.ward) && wardLeft(s) > 0);
-    if (oozeHeal) b.enemy.hits += 1;
+    const oozeHeal = (bossArch(b.enemy) || {}).kind === "ooze" && b.enemy.hits < b.enemy.maxHits && !((b.enemy.final || b.enemy.ward) && wardLeft(s) > 0)
+      ? Math.min(b.enemy.p2 ? 2 : 1, b.enemy.maxHits - b.enemy.hits) : 0;
+    if (oozeHeal) b.enemy.hits += oozeHeal;
     if (h.cls === "knight") dmg = Math.round(dmg * 0.7);
     dmg = Math.round(dmg * (1 - m.armor));
     if (S.idk) dmg = Math.ceil(dmg / 2);     // honest "don't know" = half the hit
@@ -845,7 +859,7 @@ function submitBattle() {
       b.koFloor = s.floor; b.koEnemy = b.enemy.name; b.koBoss = b.enemy.boss;
       // respawn at the floor entrance; the run screen still shows the KO
       s.deaths++; h.deaths = (h.deaths || 0) + 1;
-      s.hp = mx(); s.idx = 0; s.enemyHits = null; s.fight = null; s.charge = 0; s.guard = false; s.frozen = false;
+      s.hp = mx(); s.idx = 0; s.enemyHits = null; s.fight = null; s.charge = 0; s.guard = false; s.frozen = false; s.bossP2 = false; s.bossBonus = 0;
       if (s.map && s.map.floor === s.floor) {
         const F0 = floorData(s).rooms[0];
         Object.assign(s.map, { cleared: [], room: 0, x: F0.start.x, y: F0.start.y, entered: false, quest: s.map.quest === 1 ? 0 : s.map.quest, items: 0 });
@@ -1334,7 +1348,7 @@ function viewLevelUp() {
             <div class="lvloptname">Replace ${esc(bn.name)}</div>
             <div class="muted" style="font-size:13px;line-height:1.45">${R.label} · ${esc(bn.text)}</div></button>`; }).join("");
     return `<div class="lvlpanel tex">${head}
-      <div class="dim" style="font-size:14px;margin:-4px 0 10px">📖 ${L.stage === "tome" ? "Tome of Memory (" + h.tomes + "): pick a boon you've lost to bring it back." : "Which boon makes room for " + esc(boonById(L.boon).name) + "?"}</div>
+      <div class="dim" style="font-size:14px;margin:-4px 0 10px">${typeof itemIcon === "function" ? itemIcon("tome", 2, "bob") : "📖"} ${L.stage === "tome" ? "Tome of Memory (" + h.tomes + "): pick a boon you've lost to bring it back." : "Which boon makes room for " + esc(boonById(L.boon).name) + "?"}</div>
       <div class="lvlopts">${opts}</div>
       <button class="ghost" data-act="lvlBack" style="margin-top:10px">← Back</button></div>`;
   }
@@ -1361,7 +1375,7 @@ function viewLevelUp() {
       ${learnCard}
       <button class="card lvlopt" data-act="lvlPick" data-k="boon"><div class="lvloptname">🎲 ${full ? "Reroll a boon" : "Roll a boon"}</div>
         <div class="muted" style="font-size:13px">${full ? "Pick one of your " + slots.length + " boons to gamble for a new one." : "Fills an empty boon slot. Rarer is stronger; chaos is pure spectacle."}</div>${luckOf(h) ? `<div style="font-size:12px;margin-top:4px">${luckNote(h)}</div>` : ""}</button>
-      ${h.tomes > 0 && tomeChoices(h).length ? `<button class="card lvlopt" data-act="lvlPick" data-k="tome" style="border-color:${RARITY.legendary.color}"><div class="lvloptname" style="color:${RARITY.legendary.color}">📖 Use a Tome of Memory (${h.tomes})</div>
+      ${h.tomes > 0 && tomeChoices(h).length ? `<button class="card lvlopt" data-act="lvlPick" data-k="tome" style="border-color:${RARITY.legendary.color}"><div class="lvloptname" style="color:${RARITY.legendary.color}">${typeof itemIcon === "function" ? itemIcon("tome", 2, "bob") : "📖"} Use a Tome of Memory (${h.tomes})</div>
         <div class="muted" style="font-size:13px">Bring back a boon you lost to a reroll. ${tomeChoices(h).length} to choose from.</div></button>` : ""}
     </div>
     ${S.screen === "map" ? `<button class="ghost" data-act="lvlLater" style="margin-top:10px">Later (keep exploring)</button>` : ""}</div>`;
@@ -1372,28 +1386,33 @@ function viewLevelUp() {
    and a phase 2 that kicks in the first time it drops to half health.
    p2 is kept on the enemy and worked out again from its health after a reload. */
 const BOSS_ARCH = {
+  /* hp: extra health it gains on entering phase 2 (share of max), dmg: how much harder it hits,
+     fury: chance it still lands a quick strike when you answer RIGHT (a third of a full hit) */
   golem:     { kind: "stone",  enter: "rumbles awake, rocks grinding", trait: "Stone hide: plain knight and ranger hits can glance off",
-               p2: "splits into two halves!", p2note: "Two halves now: it hits 40% harder", split: 2, dmg: 1.4 },
+               p2: "splits into two halves!", p2note: "Split: +35% HP, hits 40% harder, glances more often", split: 2, hp: 0.35, dmg: 1.4, fury: 0.2 },
   slimeking: { kind: "ooze",   enter: "oozes up out of the floor", trait: "Regrows: heals 1 every time you miss",
-               p2: "bursts into three blobs!", p2note: "Three blobs now: they hit 40% harder", split: 3, dmg: 1.4 },
+               p2: "bursts into three blobs!", p2note: "Three blobs: +30% HP, hits 40% harder, regrows 2 per miss", split: 3, hp: 0.3, dmg: 1.4, fury: 0.2 },
   lich:      { kind: "arcane", enter: "drifts in, whispering spells", trait: "Arcane ward: wizard techniques hit 1 less",
-               p2: "rises up, crackling with magic!", p2note: "Floating and charged: it hits twice as hard", float: true, dmg: 2 },
+               p2: "rises up, crackling with magic!", p2note: "Ascended: +25% HP, hits twice as hard, every technique hits 1 less", float: true, hp: 0.25, dmg: 2, fury: 0.25 },
   dragon:    { kind: "beast",  enter: "lands with a roar", trait: "Thick scales: crits deal 1 less",
-               p2: "takes to the sky!", p2note: "Airborne: it hits 50% harder", float: true, dmg: 1.5 },
+               p2: "takes to the sky!", p2note: "Airborne: +30% HP, hits 50% harder, a knight's plain swings can miss", float: true, hp: 0.3, dmg: 1.5, fury: 0.25 },
   showman:   { kind: "trick",  enter: "bows to a crowd that isn't there", trait: "Showstopper: hang on to your boons",
-               p2: "steals the spotlight, and your boons!", p2note: "Your boons are silenced for this fight", silence: true, dmg: 1.2 },
+               p2: "steals the spotlight, and your boons!", p2note: "Encore: +25% HP, hits 30% harder, your boons are silenced", silence: true, hp: 0.25, dmg: 1.3, fury: 0.2 },
   _:         { kind: "rage",   enter: "steps forward, ready to fight", trait: "",
-               p2: "is enraged!", p2note: "Enraged: it hits 50% harder", rage: true, dmg: 1.5 },
+               p2: "is enraged!", p2note: "Enraged: +30% HP, hits 60% harder, strikes back often", rage: true, hp: 0.3, dmg: 1.6, fury: 0.35 },
 };
 function bossArch(enemy) {
   if (!enemy || !enemy.boss) return null;
   return BOSS_ARCH[baseOf(enemy.key)] || BOSS_ARCH._;
 }
 /* phase 2 flips on once, the first time the boss is at half health or less */
-function bossPhaseCheck(enemy) {
+function bossPhaseCheck(enemy, run) {
   const a = bossArch(enemy);
   if (!a || enemy.p2 || enemy.hits <= 0 || enemy.hits > enemy.maxHits / 2) return false;
   enemy.p2 = true;
+  const bonus = Math.max(1, Math.round(enemy.maxHits * (a.hp || 0)));   // second wind: a bigger health bar
+  enemy.maxHits += bonus; enemy.hits += bonus; enemy.p2bonus = bonus;
+  if (run) { run.bossP2 = true; run.bossBonus = bonus; }
   return true;
 }
 function bossSilenced() { const b = S.battle; return !!(b && b.enemy && b.enemy.p2 && (bossArch(b.enemy) || {}).silence && !b.pend); }
@@ -1473,6 +1492,7 @@ function viewBattle() {
     : fx.missed ? `<div class="dmg" style="color:#e5e7eb">MISS</div>`
     : fx.blocked ? `<div class="blockfx">${SHIELD}</div><div class="dmg" style="color:#93c5fd">BLOCK</div>`
     : CLAW + `<div class="dmg" style="color:#ff6b6b">-${fx.dmg}</div>`;
+  if (t === "heroAttack" && fx.fury) heroExtra += CLAW.replace('class="', 'style="animation-delay:.7s" class="') + `<div class="dmg" style="color:#ff6b6b;--d:.75s">-${fx.fury}</div>`;
   if (t === "enemyAttack" && fx.saved) heroExtra += `<div class="dmg heal" style="color:#fde047;--d:.9s">${esc(fx.saved)}!</div>`;
   if ((t === "kill" && fx.heal > 0) || (t === "heroAttack" && fx.healed > 0))
     heroExtra += `<div class="dmg heal" style="color:#4ade80">+${t === "kill" ? fx.heal : fx.healed}</div>`;
@@ -1579,7 +1599,7 @@ function viewBattle() {
         <div class="fillb" data-from="${fillFrom * 100}" data-to="${hpFrac * 100}" style="width:${fillFrom * 100}%;background:${hpColor(hpFrac)}"></div>
       </div>
       <div class="xpbar" title="XP ${xpInto(h.xp)} / ${XPL}"><div data-from="${xpFrom}" data-to="${xpPct(h.xp)}" style="width:${xpFrom}%"></div></div>
-      <div class="hudboon">${boonChip(h, true, b.lvl && b.lvl.stage === "reveal" ? b.lvl.before : null)}${s.frozen ? '<span class="boonchip" style="--rc:#7dd3fc">Foe frozen</span>' : ""}</div>
+      <div class="hudboon">${boonChip(h, true, b.lvl && b.lvl.stage === "reveal" ? b.lvl.before : null)}${typeof bagHtml === "function" ? bagHtml(s, h) : ""}${s.frozen ? '<span class="boonchip" style="--rc:#7dd3fc">Foe frozen</span>' : ""}</div>
     </div>
     <div class="hudcol">
       <div class="hudlabel"><span class="foename">${esc(foe.name)}</span><b style="color:var(--bad)">${foe.hits} / ${foe.max}</b></div>
@@ -1636,9 +1656,12 @@ function viewBattle() {
     else if (lh.missed) head = (lh.fizzle ? lh.fizzle + " fizzled, but the" : "Wrong, but the") + " attack missed you";
     else if (lh.blocked) head = (lh.fizzle ? lh.fizzle + " fizzled, but your" : "Your") + " shield blocked the hit";
     else head = (lh.fizzle ? lh.fizzle + " fizzled. " : "") + (S.idk ? "Logged as \"don't know\". " : "") + "You took " + lh.dmg + " damage" + (lh.saved ? ". " + lh.saved + " kept you standing!" : "");
-    if (!ok && lh.regrew && !b.dying) head += ". " + esc(b.enemy.name) + " regrew 1";
+    if (!ok && lh.regrew && !b.dying) head += ". " + esc(b.enemy.name) + " regrew " + lh.regrew;
+    if (ok && lh.phase2 && lh.p2bonus) head += " It gains " + lh.p2bonus + " HP!";
+    if (ok && lh.fury) head += " But it strikes back in a fury: -" + lh.fury + " HP.";
+    if (ok && lh.furyBlocked) head += " It strikes back, but your shield takes it.";
     if (ok && lh.trait && lh.dmg === 0 && lh.ward == null) head = lh.trait + " No damage this time.";
-    if (ok && lh.tome) head += " 📖 " + lh.tome + ": you found a Tome of Memory!";
+    if (ok && lh.tome) head += " " + (typeof itemIcon === "function" ? itemIcon("tome", 2, "pop") : "📖") + " " + lh.tome + ": you found a Tome of Memory!";
     fb = `<div class="fb tex ${fx ? "fbpop" : ""}" style="background:${ok ? "var(--okBg)" : "var(--badBg)"};border:1px solid ${ok ? "var(--ok)" : "var(--bad)"};margin-bottom:14px">
       ${ok ? I.check("var(--ok)") : I.x("var(--bad)")}
       <div><div style="font-weight:bold;color:${ok ? "var(--ok)" : "var(--bad)"};margin-bottom:4px">${head}</div>

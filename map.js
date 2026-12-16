@@ -359,7 +359,7 @@ function resumeMapFight() {
   const ms = s.map;
   if (f.floor !== s.floor || Date.now() - (f.at || 0) > 12 * 3600e3) return false;
   if (f.id !== "boss" && (!ms || ms.cleared.includes(f.id))) return false;
-  const hits = s.enemyHits, charge = s.charge, guard = s.guard;
+  const hits = s.enemyHits, charge = s.charge, guard = s.guard, p2 = s.bossP2, p2b = s.bossBonus, hurt = s.fightHurt;
   s.carry = 0;
   let o = { boss: true };
   if (f.id !== "boss") {
@@ -368,6 +368,8 @@ function resumeMapFight() {
   }
   startMapFight(o);
   s.charge = charge; s.guard = guard;          // no free start-of-fight boons for coming back
+  if (b.enemy.boss && p2) { s.bossP2 = true; s.bossBonus = p2b || 0; b.enemy.p2 = true; b.enemy.p2bonus = s.bossBonus; b.enemy.maxHits += s.bossBonus; }   // phase 2 survives leaving mid-fight
+  s.fightHurt = hurt;
   if (hits != null) b.enemy.hits = Math.max(1, Math.min(b.enemy.maxHits, hits));
   persist(); render();
   return true;
@@ -613,14 +615,14 @@ function mapSubmit() {
     if (ok) {
       ms.opened.push(o.id);
       grantXp(12);
-      let msg = "The chest clicks open! +12 XP", got = [];
-      if (o.key) { ms.keys++; got.push("a rusty key"); }
+      let msg = "The chest clicks open! +12 XP", got = [], loot = [];
+      if (o.key) { ms.keys++; got.push("a rusty key"); loot.push("key"); }
       // rare: a mana crystal, +1 max charge for the rest of the run (riddle chests in dark dead ends are likelier)
       if ((s.mana || 0) < MANA_CAP && Math.random() < (/^mc/.test(o.id) ? 0.5 : 0.15)) {
-        s.mana = (s.mana || 0) + 1; got.push("a glowing mana crystal (+1 max charge)");
+        s.mana = (s.mana || 0) + 1; got.push("a glowing mana crystal (+1 max charge)"); loot.push("mana");
       }
       if (got.length) msg += ", plus " + got.join(" and ");
-      Q.result = { ok, text: msg + "." };
+      Q.result = { ok, text: msg + ".", items: loot };
       sfx.bVictory();
     } else {
       const d = Math.max(0, Math.min(S.idk ? 3 : 6, s.hp - 1)); s.hp -= d;
@@ -674,8 +676,10 @@ function viewMap() {
   const goals = [
     `<li class="${left === 0 ? "done" : ""}">${left === 0 ? "✓" : "⚔"} Guardians defeated: ${total - left}/${total}</li>`,
     `<li class="${left === 0 ? "" : "muted"}">${left === 0 ? "🚪 The gate is open. The boss waits beyond it (far east)." : "🔒 The gate stays sealed until every guardian falls."}</li>`,
-    ms.quest === 1 ? `<li>📜 Bring ${ms.need} ${item}: ${ms.items}/${ms.need}</li>` : "",
-    ms.keys ? `<li>🗝 Keys: ${ms.keys}</li>` : "",
+    ms.quest === 1 ? `<li>${typeof itemIcon === "function" ? itemIcon(questItemId(s), 1.5) : "📜"} Bring ${ms.need} ${item}: ${ms.items}/${ms.need}</li>` : "",
+    ms.keys ? `<li>${typeof itemIcon === "function" ? itemIcon("key", 1.5) : "🗝"} Keys: ${ms.keys}</li>` : "",
+    s.mana && typeof itemIcon === "function" ? `<li>${itemIcon("mana", 1.5)} Mana crystals: ${s.mana} (+${s.mana} max charge)</li>` : "",
+    h.tomes && typeof itemIcon === "function" ? `<li>${itemIcon("tome", 1.5)} Tomes of Memory: ${h.tomes}</li>` : "",
   ].join("");
   let panel = "", dlg = "";
   if (S.mapQ) panel = viewMapQ();
@@ -749,6 +753,7 @@ function viewMapQ() {
     fb = `<div class="fb tex fbpop" style="background:${ok ? "var(--okBg)" : "var(--badBg)"};border:1px solid ${ok ? "var(--ok)" : "var(--bad)"};margin-bottom:14px">
       ${ok ? I.check("var(--ok)") : I.x("var(--bad)")}
       <div><div style="font-weight:bold;color:${ok ? "var(--ok)" : "var(--bad)"};margin-bottom:4px">${S.idk ? "Logged as \"don't know\". " : ""}${esc(Q.result.text)}</div>
+      ${Q.result.items && Q.result.items.length && typeof itemIcon === "function" ? `<div class="lootrow">${Q.result.items.map((id, i) => `<span class="loot">${itemIcon(id, 3, "pop", +(0.15 + i * 0.18).toFixed(2))}${esc(ITEM_ART[id].name)}</span>`).join("")}</div>` : ""}
       ${S.lastCleared === q.id ? clearedNote() : ""}
       <div class="dim" style="font-size:14px;line-height:1.6">${esc(q.explanation || "")}</div></div></div>`;
   }
