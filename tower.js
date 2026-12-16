@@ -1540,6 +1540,7 @@ function capUntie() {
     ms.cap = "ambush"; persistMap();
     sfx.bBoss && sfx.bBoss();
     const f = floorInfo(s, s.floor).foes[o.foe] || { name: "monster" };
+    if (f.key) window.__ambushFx = { key: f.key, at: Date.now() };   // items.js plays the jump-scare
     return say(`You kneel to cut the ropes and something lunges out of the shadows! It's a trap! A ${f.name} was lying in wait.`, [{ label: "Fight it", act: "capFight" }], "Ambush!");
   }
   capFree("You saw through the ropes and they fall away.");
@@ -2096,8 +2097,10 @@ function goalsHtml(s) {
     <ul class="goals">
       ${k ? `<li class="${qs >= qn ? "done" : ""}">${qs >= qn ? "✓" : "📖"} Chapter questions seen: ${qs}/${qn}</li>` : ""}
       <li class="${left === 0 ? "done" : ""}">${left === 0 ? "✓" : "⚔"} Guardians defeated: ${total - left}/${total}</li>
-      ${ms.quest === 1 ? `<li>📜 Bring ${ms.need} ${item}: ${ms.items}/${ms.need}</li>` : ""}
-      ${ms.keys ? `<li>🗝 Keys: ${ms.keys}</li>` : ""}
+      ${ms.quest === 1 ? `<li>${typeof itemIcon === "function" ? itemIcon(questItemId(s), 1.5) : "📜"} Bring ${ms.need} ${item}: ${ms.items}/${ms.need}</li>` : ""}
+      ${ms.keys ? `<li>${typeof itemIcon === "function" ? itemIcon("key", 1.5) : "🗝"} Keys: ${ms.keys}</li>` : ""}
+      ${s.mana && typeof itemIcon === "function" ? `<li>${itemIcon("mana", 1.5)} Mana crystals: ${s.mana} (+${s.mana} max charge)</li>` : ""}
+      ${S.battle && S.battle.h && S.battle.h.tomes && typeof itemIcon === "function" ? `<li>${itemIcon("tome", 1.5)} Tomes of Memory: ${S.battle.h.tomes}</li>` : ""}
       ${ms.cap === "follow" ? `<li>🤝 ${esc(capName(s))} is following you. Beat the boss to get them out.</li>` : ""}
     </ul>`;
 }

@@ -4,7 +4,7 @@
    - Audio and images: saved copy first (they rarely change and are big).
    - Cross-origin calls (party relay, websockets) /_fh/ (settings kit) and /api/ (accounts) are never touched.
    Bump SW_VERSION when this file's logic changes. */
-const SW_VERSION = "6";
+const SW_VERSION = "7";
 const CACHE = "study-decks-v" + SW_VERSION;
 const NET_TIMEOUT = 3000;
 
