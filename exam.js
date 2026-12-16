@@ -233,10 +233,10 @@ function viewExamResult() {
 }
 
 /* ---------- equation sheet ----------
-   Only the real sheet handed out on the exam is shown, as pictures: set.exam.sheetImg is a path
+   Only the real sheet handed out on the exam is shown, as pictures: set.exam.sheetImg (or set.sheetImg) is a path
    or a list of paths / {src, cap}. A typed set.exam.sheet is kept as notes but never shown. */
 function sheetImgs(set) {
-  const raw = set && set.exam && set.exam.sheetImg;
+  const raw = set && ((set.exam && set.exam.sheetImg) || set.sheetImg);     // decks with no practice exam keep it at the top level
   if (!raw) return [];
   return (Array.isArray(raw) ? raw : [raw]).map(x => typeof x === "string" ? { src: x } : x).filter(x => x && x.src);
 }

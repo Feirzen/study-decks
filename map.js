@@ -623,6 +623,7 @@ function mapSubmit() {
       }
       if (got.length) msg += ", plus " + got.join(" and ");
       Q.result = { ok, text: msg + ".", items: loot };
+      if (typeof itemToast === "function") loot.forEach((id, i) => itemToast(id, id === "mana" ? "+1 max charge this adventure." : "Opens a locked door on this floor.", 0.3 + i * 0.2));
       sfx.bVictory();
     } else {
       const d = Math.max(0, Math.min(S.idk ? 3 : 6, s.hp - 1)); s.hp -= d;
@@ -661,7 +662,10 @@ function mapFoeDown(id) {
   const s = S.battle.s, ms = s.map;
   if (!ms || id === "boss") return;
   if (!ms.cleared.includes(id)) ms.cleared.push(id);
-  if (ms.quest === 1 && ms.items < ms.need) ms.items++;
+  if (ms.quest === 1 && ms.items < ms.need) {
+    ms.items++;
+    if (typeof itemToast === "function") itemToast(questItemId(s), ms.items + " of " + ms.need + " for the stranger's quest.", 1.1);
+  }
 }
 
 /* ===================== VIEW ===================== */
@@ -718,7 +722,7 @@ function viewMap() {
             <div class="hudlabel"><span>HP</span><b style="color:${hpColor(hpFrac)}">${s.hp} / ${mx}</b></div>
             <div class="hpbar ${hpFrac < 0.3 ? "low" : ""}"><div class="fillb" style="width:${hpFrac * 100}%;background:${hpColor(hpFrac)}"></div></div>
             <div class="xpbar" title="XP ${xpInto(h.xp)} / ${XPL}"><div style="width:${xpInto(h.xp) / XPL * 100}%"></div></div>
-            <div class="hudboon">${boonChip(h, true, b.lvl && b.lvl.stage === "reveal" ? b.lvl.before : null)}</div>
+            <div class="hudboon">${boonChip(h, true, b.lvl && b.lvl.stage === "reveal" ? b.lvl.before : null)}${typeof bagHtml === "function" ? bagHtml(s, h) : ""}</div>
           </div>
           <div class="hudcol">
             <div class="hudlabel"><span>Lv ${levelOf(h.xp)} ${esc(C.name)}</span><b style="color:var(--muted)">${diffOf(s).label}</b></div>

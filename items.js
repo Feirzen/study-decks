@@ -4,6 +4,20 @@
    Also: the trap ambush on the map gets a jump-scare animation. */
 
 const ITEM_ART = {
+  bag: { name: "Backpack", pal: { o: "#1c1209", b: "#8b5a2b", B: "#b7793f", h: "#e0a868", d: "#5c3a1a", s: "#3f2a14", y: "#facc15" }, rows: [
+    "....oooo....",
+    "...oo..oo...",
+    "..oooooooo..",
+    ".ohBBBBBBbo.",
+    ".oBBBBBBBbo.",
+    "sodddyydddos",
+    "sobbbyybbbos",
+    "sobooooooobs",
+    "sobohBBBdobs",
+    "sobobbbbdobs",
+    "sobooooooobs",
+    "sobbbbbbbbds",
+    ".oooooooooo."] },
   tome: { name: "Tome of Memory", pal: { o: "#1c1917", p: "#5b21b6", P: "#8b5cf6", g: "#f59e0b", G: "#fde68a", w: "#f5f5f4", W: "#a8a29e", r: "#e11d48" }, rows: [
     ".oooooooooo.",
     "oPPPPPPPPPgo",
@@ -148,13 +162,85 @@ function paintItems(root) {
 }
 function questItemId(s) { return QUEST_ITEM_ID[s && s.story] || "fang"; }
 
-/* a small carried-items strip: mana crystals (this run) and Tomes of Memory (the hero) */
-function bagHtml(s, h) {
-  const out = [];
-  if (s && s.mana) out.push(`<span class="bagchip" title="Mana crystals: +${s.mana} max charge this run">${itemIcon("mana", 1.5)}×${s.mana}</span>`);
-  if (h && h.tomes) out.push(`<span class="bagchip" title="Tomes of Memory: spend one at a level-up to bring back a lost boon">${itemIcon("tome", 1.5)}×${h.tomes}</span>`);
-  return out.join("");
+/* ---------- the bag: everything you carry, always one tap away ---------- */
+const ITEM_INFO = {
+  tome: "Brings back one boon you lost to a reroll. Using it is free: it doesn't cost a level-up pick.",
+  mana: "Each one adds +1 to your max technique charge for the rest of this adventure.",
+  key: "Opens a locked door on this floor.",
+};
+function bagItems(s, h) {
+  const out = [], ms = s && s.map;
+  if (h && h.tomes) out.push({ id: "tome", n: h.tomes });
+  if (s && s.mana) out.push({ id: "mana", n: s.mana });
+  if (ms && ms.keys) out.push({ id: "key", n: ms.keys });
+  if (ms && ms.quest === 1 && ms.items) out.push({ id: questItemId(s), n: ms.items, need: ms.need });
+  return out;
 }
+function bagHtml(s, h) {
+  const its = bagItems(s, h);
+  return `<button class="bagbtn" data-bag="open" data-nonav="1" title="Your bag">${itemIcon("bag", 1.75)}${its.length ? its.map(x => `<span class="bagchip">${itemIcon(x.id, 1.5)}${x.n > 1 ? "×" + x.n : ""}</span>`).join("") : `<span class="bagempty">Bag</span>`}</button>`;
+}
+function bagModalHtml() {
+  const b = S.battle; if (!b) return "";
+  const s = b.s, h = b.h, its = bagItems(s, h), tomeOk = h.tomes > 0 && typeof tomeChoices === "function" && tomeChoices(h).length;
+  return `<div class="rd-head"><div><div class="eyebrow" style="color:var(--accent)">${esc(h.name)}'s</div>
+      <div style="font-size:20px;font-weight:bold;margin-top:4px">Bag</div></div><button class="rd-x" data-act="closeModal" aria-label="Close">✕</button></div>
+    ${its.length ? its.map(x => `<div class="bagrow">${itemIcon(x.id, 4, "bob")}
+      <div style="flex:1"><div style="font-weight:bold">${esc(ITEM_ART[x.id].name)} <span class="muted">×${x.n}${x.need ? " of " + x.need : ""}</span></div>
+      <div class="muted" style="font-size:13px;line-height:1.45">${esc(ITEM_INFO[x.id] || "For the stranger's quest on this floor. Bring them all back.")}</div>
+      ${x.id === "tome" ? (tomeOk ? `<button class="primary" data-bag="tome" style="margin-top:8px">Use a Tome</button>` : `<div class="muted" style="font-size:12px;margin-top:6px">Nothing to bring back yet: reroll a boon first, and the one you lose goes in here.</div>`) : ""}</div></div>`).join("")
+      : `<div class="muted">Nothing yet. Chests, guardians and bosses drop things.</div>`}`;
+}
+function bagTomeHtml(boon) {
+  const h = S.battle.h, slots = heroBoons(h);
+  const head = `<div class="rd-head"><div><div class="eyebrow" style="color:var(--accent)">${itemIcon("tome", 2)} Tome of Memory</div>
+    <div style="font-size:20px;font-weight:bold;margin-top:4px">${boon ? "Which boon makes room?" : "Bring back which boon?"}</div></div><button class="rd-x" data-act="closeModal" aria-label="Close">✕</button></div>`;
+  const opts = boon
+    ? slots.map((id, i) => { const bn = boonById(id), R = RARITY[bn.r]; return `<button class="card lvlopt" data-bag="slot" data-i="${i}" data-boon="${boon}" style="border-color:${R.color}"><div class="lvloptname">Replace ${esc(bn.name)}</div><div class="muted" style="font-size:13px">${R.label} · ${esc(bn.text)}</div></button>`; }).join("")
+    : tomeChoices(h).map(id => { const bn = boonById(id), R = RARITY[bn.r]; return `<button class="card lvlopt" data-bag="pick" data-boon="${id}" style="border-color:${R.color}"><div class="lvloptname" style="color:${R.color}">${esc(bn.name)}</div><div class="muted" style="font-size:13px">${R.label} · ${esc(bn.text)}</div></button>`; }).join("");
+  return head + `<div class="lvlopts">${opts}</div><button class="ghost" data-bag="open" style="margin-top:10px">← Back to bag</button>`;
+}
+function bagTomeApply(i, id) {
+  const b = S.battle, h = b.h, slots = heroBoons(h);
+  if (!(h.tomes > 0) || !boonById(id) || !(i >= 0 && i < slots.length)) return;
+  const old = slots[i];
+  if (old) tomeRemember(h, old);
+  h.boonPast = (h.boonPast || []).filter(x => x !== id);
+  slots[i] = id; h.boons = slots; h.boonsAt = Date.now(); h.tomes--;
+  saveAdv(); saveHeroes();
+  closeModal(); render();
+  sfx.bLevel && sfx.bLevel();
+  itemToast("tome", boonById(id).name + " is back!" + (old ? " " + boonById(old).name + " went into the tome." : ""));
+}
+
+/* ---------- "you found..." pop-up ---------- */
+let toastQ = [], toastBusy = false;
+function itemToast(id, text, delay) {
+  if (!ITEM_ART[id]) return;
+  setTimeout(() => { toastQ.push({ id, text }); if (!toastBusy) nextToast(); }, (delay || 0) * 1000);
+}
+function nextToast() {
+  const t = toastQ.shift(); if (!t) { toastBusy = false; return; }
+  toastBusy = true;
+  const el = document.createElement("div"); el.className = "itemtoast";
+  el.innerHTML = `<div class="itemtoast-glow"></div>${itemIcon(t.id, 4, "pop")}<div><div class="itemtoast-k">You found</div><div class="itemtoast-n">${esc(ITEM_ART[t.id].name)}</div>${t.text ? `<div class="itemtoast-t">${esc(t.text)}</div>` : ""}</div>`;
+  document.body.appendChild(el); paintItems(el);
+  sfx.tick && sfx.tick();
+  el.addEventListener("click", () => el.classList.add("out"));
+  setTimeout(() => el.classList.add("out"), 2900);
+  setTimeout(() => { el.remove(); nextToast(); }, 3300);
+}
+
+document.addEventListener("click", ev => {
+  const t = ev.target.closest("[data-bag]"); if (!t || !S.battle) return;
+  ev.preventDefault(); ev.stopPropagation();
+  const k = t.dataset.bag;
+  if (k === "open") showModal(bagModalHtml());
+  else if (k === "tome") showModal(bagTomeHtml(null));
+  else if (k === "pick") { const slots = heroBoons(S.battle.h), e = slots.indexOf(null); if (e >= 0) bagTomeApply(e, t.dataset.boon); else showModal(bagTomeHtml(t.dataset.boon)); }
+  else if (k === "slot") bagTomeApply(+t.dataset.i, t.dataset.boon);
+  paintItems();
+}, true);
 
 (function () {
   const _itBaseRender = render;
@@ -192,6 +278,24 @@ canvas.itemic.pop { animation: itemPop .55s cubic-bezier(.2,1.6,.4,1) both, item
 .bagchip { display: inline-flex; align-items: center; gap: 3px; font: 700 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--text);
   background: var(--surface2); border: 1px solid var(--border2); border-radius: 999px; padding: 1px 7px 1px 4px; margin-left: 4px; vertical-align: middle; }
 .maplist .itemic { margin-right: 4px; }
+.bagbtn { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; line-height: 1; padding: 3px 8px 3px 6px; margin-left: 4px; vertical-align: middle;
+  border-radius: 999px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); cursor: pointer; transition: transform .15s ease, border-color .2s ease; }
+.bagbtn:hover { transform: translateY(-1px); border-color: var(--accent); }
+.bagbtn .bagchip { margin-left: 2px; padding: 1px 5px 1px 3px; border: 0; background: transparent; }
+.bagempty { font: 700 11px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; color: var(--muted); margin-left: 3px; }
+.bagrow { display: flex; gap: 14px; align-items: flex-start; text-align: left; padding: 12px 0; border-top: 1px solid var(--border); }
+.bagrow:first-of-type { border-top: 0; }
+.itemtoast { position: fixed; z-index: 80; left: 50%; top: 18px; translate: -50% 0; display: flex; align-items: center; gap: 14px; padding: 12px 18px 12px 14px;
+  border-radius: 14px; border: 2px solid var(--star); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: 0 14px 40px rgba(0,0,0,.4); cursor: pointer; overflow: hidden;
+  animation: toastIn .45s cubic-bezier(.2,1.4,.4,1) both; max-width: min(420px, calc(100vw - 24px)); }
+.itemtoast.out { animation: toastOut .35s ease both; }
+@keyframes toastIn { from { opacity: 0; translate: -50% -30px; scale: .9; } }
+@keyframes toastOut { to { opacity: 0; translate: -50% -20px; } }
+.itemtoast-glow { position: absolute; inset: -40% auto -40% -30%; width: 60%; background: radial-gradient(circle, color-mix(in srgb, var(--star) 35%, transparent), transparent 70%); pointer-events: none; }
+.itemtoast-k { font: 700 10px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 2px; text-transform: uppercase; color: var(--star); }
+.itemtoast-n { font-weight: bold; font-size: 17px; margin-top: 2px; }
+.itemtoast-t { font-size: 12.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
 #mapbox.ambush-shake { animation: ambushShake .45s steps(6) 1; }
 @keyframes ambushShake { 20% { translate: -6px 2px; } 40% { translate: 5px -3px; } 60% { translate: -4px 1px; } 80% { translate: 3px 0; } }
 .ambushfx { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
@@ -203,7 +307,7 @@ canvas.itemic.pop { animation: itemPop .55s cubic-bezier(.2,1.6,.4,1) both, item
 .ambush-bang { position: absolute; left: 50%; top: 14%; translate: -50% 0; font: 900 46px ui-monospace, Menlo, monospace; color: #fde047;
   text-shadow: 3px 3px 0 #7f1d1d, -2px -2px 0 #000; animation: ambushBang 1.6s steps(8) both; }
 @keyframes ambushBang { 0% { transform: scale(0); } 15% { transform: scale(1.4); } 25%, 75% { transform: scale(1); opacity: 1; } 100% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { canvas.itemic.bob, canvas.itemic.pop, .ambush-foe, .ambush-bang, #mapbox.ambush-shake { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .itemtoast, .itemtoast.out { animation: none; } canvas.itemic.bob, canvas.itemic.pop, .ambush-foe, .ambush-bang, #mapbox.ambush-shake { animation: none; } }
 `;
   document.head.appendChild(st);
 })();
