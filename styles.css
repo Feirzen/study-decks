@@ -1076,12 +1076,12 @@ canvas[data-ghost] { animation: ghostout .3s steps(2) var(--d, .14s) forwards; }
 .fighter.frozen .body { animation-play-state: paused !important; }
 .fighter.frozen canvas { filter: grayscale(1) sepia(1) hue-rotate(170deg) saturate(3.2) brightness(1.15) drop-shadow(2px 0 0 #e0f2fe) drop-shadow(-2px 0 0 #e0f2fe); }
 .iceblock {
-  position: absolute; z-index: 3; left: 50%; bottom: 0; width: 124%; height: 104%; transform: translateX(-50%); pointer-events: none;
+  position: absolute; z-index: 3; left: 50%; bottom: 0; width: 136%; height: 112%; transform: translateX(-50%); pointer-events: none;
   animation: icein .3s steps(3) both;
 }
 .iceblock svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .iceblock polygon { stroke-linejoin: miter; vector-effect: non-scaling-stroke; }
-.iceblock .ice-back { fill: rgba(186,230,253,.24); stroke: rgba(224,242,254,.85); stroke-width: 3px; }
+.iceblock .ice-back { fill: rgba(186,230,253,.3); stroke: rgba(224,242,254,.85); stroke-width: 3px; }
 .iceblock .ice-shard { fill: rgba(224,242,254,.72); stroke: #7dd3fc; stroke-width: 2px; }
 .iceblock .ice-glint { fill: none; stroke: rgba(255,255,255,.75); stroke-width: 2px; vector-effect: non-scaling-stroke; }
 .iceblock .ice-crack { fill: none; stroke: rgba(125,211,252,.55); stroke-width: 2px; vector-effect: non-scaling-stroke; }
@@ -1265,3 +1265,12 @@ canvas[data-ghost] { animation: ghostout .3s steps(2) var(--d, .14s) forwards; }
 @keyframes p2burst { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(14); } }
 .banner.p2banner { letter-spacing: 4px; }
 @media (prefers-reduced-motion: reduce) { .fighter.p2float .body, .fighter.p2rage canvas, .bosstaunt { animation: none !important; } }
+
+/* a boss smashing out of the ice */
+.iceshatter { position: absolute; z-index: 4; left: 50%; bottom: 35%; width: 0; height: 0; pointer-events: none; }
+.iceshatter i { position: absolute; width: 9px; height: 9px; background: #e0f2fe; box-shadow: inset -3px -3px 0 #7dd3fc; animation: iceBit .8s steps(8) both; animation-delay: var(--d, .45s); }
+.iceshatter i:nth-child(1) { --x: -60px; --y: -50px; } .iceshatter i:nth-child(2) { --x: 55px; --y: -60px; }
+.iceshatter i:nth-child(3) { --x: -75px; --y: 10px; } .iceshatter i:nth-child(4) { --x: 70px; --y: 5px; }
+.iceshatter i:nth-child(5) { --x: -30px; --y: -80px; } .iceshatter i:nth-child(6) { --x: 30px; --y: -85px; }
+.iceshatter i:nth-child(7) { --x: -45px; --y: 40px; } .iceshatter i:nth-child(8) { --x: 48px; --y: 38px; }
+@keyframes iceBit { from { opacity: 1; transform: translate(0,0); } to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(90deg); } }
