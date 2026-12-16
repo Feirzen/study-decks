@@ -821,7 +821,7 @@ document.addEventListener("click", ev => {
   if (act === "lvlLearn") return lvlPick("learn", t.dataset.id);
   if (act === "lvlBack") return lvlPick("back");
   if (act === "lvlDone") return lvlDone();
-  if (act === "lvlLater") { S.battle.lvl = null; sfx.tick(); return render(); }
+  if (act === "lvlLater") { const s = S.battle.s; s.picksSeen = s.picks || 0; S.battle.lvl = null; saveAdv(); sfx.tick(); return render(); }
   if (act === "mapSubmit") return mapSubmit();
   if (act === "mapQNext") return mapQNext();
   if (act === "mapQStart") return mapQStart(t.dataset.arg);

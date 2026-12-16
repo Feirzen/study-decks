@@ -303,7 +303,7 @@ function gmClose(quiet) {
   GM.open = false; gmPanel();
   const b = S.battle;
   // picks handed out by God mode: offer them on the map right away
-  if (b && S.screen === "map" && b.s.picks > 0 && !b.lvl) { b.lvl = { stage: "choose" }; render(); }
+  if (b && S.screen === "map" && lvlAuto(b.s) && !b.lvl) { b.lvl = { stage: "choose" }; render(); }
   if (!quiet) sfx.tick();
 }
 /* after an edit: redraw the game underneath and the panel on top */
