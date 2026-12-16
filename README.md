@@ -59,6 +59,10 @@ Adding a **set** = one `.json` file + a line in that class's `sets` array.
   - **Art**: every hero, foe and boss is drawn by `tools/art` with real proportions at three sizes (map, regular, hi-res for bosses) plus a second idle frame. To change or add a character, edit `tools/art/figs.py`, run `python3 tools/art/build.py`, and bump `grim.js?v=` in `index.html` and `play.html`. Old recolors (`slime~jelly`) and hue shifts (`golem~h140`) still work: each material remembers which old palette letters it replaces.
   - Effects are pixel art throughout: sprite projectiles (`--fx-*` in styles.css), particles snapped to a 3px grid, and an ambient low-res canvas over the arena for story weather and live states (armed technique flames + outline, frozen foe in ice with a blue nameplate, guard shield, boss motes, low-HP edge).
   - The story intro only names Floor 1; later floors and every boss stay hidden until you reach them.
+  - **Boss styles** (`BOSS_ARCH` in game.js, picked from the boss sprite): each boss walks in with a line, has one trait shown under its health bar (stone hide, arcane ward, regrows, thick scales, showstopper) and a phase 2 the first time it drops to half: golems split in two, slime kings burst into three, liches and dragons take off, the showman silences your boons, everyone else enrages. Phase 2 hits harder.
+  - **Boon luck**: commons and uncommons in a row build luck (0-8, `hero.luck`) toward rare and legendary; 8 is a sure rare+.
+  - **Tome of Memory**: beat a boss on Hard or without getting hit to earn one (`hero.tomes`). Spend it at a level-up to bring back a boon you lost to a reroll (`hero.boonPast`).
+- **Question tools** (`qtools.js`): 🧮 calculator and 📄 equation sheet next to the star on every question. The sheet only shows the real exam sheet as pictures: `exam.sheetImg` (a path or list of `{src, cap}`); a typed `exam.sheet` is never shown.
 
 All three write to the same progress record, so anything you answer anywhere shows up in the chapter grids.
 
