@@ -785,6 +785,7 @@ function submitBattle() {
         if (s.diff === "hard" || s.fightHurt === false) {
           h.tomes = (h.tomes || 0) + 1;
           b.lastHit.tome = s.diff === "hard" ? "Beat a boss on Hard" : "Flawless boss fight";
+          if (typeof itemToast === "function") itemToast("tome", b.lastHit.tome + ". Open your bag 🎒 to use it anytime, for free.", 1.4);
         }
         if (dead.final && !s.cleared) {
           s.cleared = true; b.victory = true;
@@ -1375,7 +1376,7 @@ function viewLevelUp() {
       ${learnCard}
       <button class="card lvlopt" data-act="lvlPick" data-k="boon"><div class="lvloptname">🎲 ${full ? "Reroll a boon" : "Roll a boon"}</div>
         <div class="muted" style="font-size:13px">${full ? "Pick one of your " + slots.length + " boons to gamble for a new one." : "Fills an empty boon slot. Rarer is stronger; chaos is pure spectacle."}</div>${luckOf(h) ? `<div style="font-size:12px;margin-top:4px">${luckNote(h)}</div>` : ""}</button>
-      ${h.tomes > 0 && tomeChoices(h).length ? `<button class="card lvlopt" data-act="lvlPick" data-k="tome" style="border-color:${RARITY.legendary.color}"><div class="lvloptname" style="color:${RARITY.legendary.color}">${typeof itemIcon === "function" ? itemIcon("tome", 2, "bob") : "📖"} Use a Tome of Memory (${h.tomes})</div>
+      ${false ? `<button class="card lvlopt" data-act="lvlPick" data-k="tome" style="border-color:${RARITY.legendary.color}"><div class="lvloptname" style="color:${RARITY.legendary.color}">${typeof itemIcon === "function" ? itemIcon("tome", 2, "bob") : "📖"} Use a Tome of Memory (${h.tomes})</div>
         <div class="muted" style="font-size:13px">Bring back a boon you lost to a reroll. ${tomeChoices(h).length} to choose from.</div></button>` : ""}
     </div>
     ${S.screen === "map" ? `<button class="ghost" data-act="lvlLater" style="margin-top:10px">Later (keep exploring)</button>` : ""}</div>`;
