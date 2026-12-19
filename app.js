@@ -785,7 +785,8 @@ document.addEventListener("click", ev => {
   if (act === "advCont") return openSlot(+t.dataset.i);
   if (act === "advDel") return advAskDelete(+t.dataset.i);
   if (act === "advDelYes") return advDelete(+t.dataset.i);
-  if (act === "advPickClass") { S.newCls = t.dataset.cls; S.nameDraft = ""; sfx.select(); goto("advName"); return focusName(); }
+  if (act === "advPickClass") { S.newCls = t.dataset.cls; S.newLook = 0; S.nameDraft = ""; sfx.select(); goto("advName"); return focusName(); }
+  if (act === "advLook") { const el = document.getElementById("heroName"); if (el) S.nameDraft = el.value; S.newLook = +t.dataset.i || 0; sfx.select(); render(); return focusName(); }
   if (act === "advNewHero") { sfx.select(); return goto("advClass"); }
   if (act === "toAdvHero") { sfx.tick(); return goto("advHero"); }
   if (act === "toAdvClass") { sfx.tick(); return goto("advClass"); }
@@ -798,7 +799,7 @@ document.addEventListener("click", ev => {
   if (act === "advCreateHero") {
     const el = document.getElementById("heroName");
     const name = (el && el.value.trim()) || randomHeroName();
-    return startAdventure(createHero(name, S.newCls || "knight"));
+    return startAdventure(createHero(name, S.newCls || "knight", { look: S.newLook | 0 }));
   }
   if (act === "advDiff") { const r = S.adv.slots[S.introSlot]; if (r) { r.diff = t.dataset.d; saveAdv(); } sfx.select(); return render(); }
   if (act === "advBegin") return openSlot(S.introSlot);

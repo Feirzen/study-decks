@@ -174,7 +174,7 @@ function viewAdvHero() {
   const cards = list.map(h => {
     const C = CLASSES[h.cls], perks = heroPerksText(h);
     return `<div class="card herocard tex" style="cursor:default">
-      <div class="slotart">${spriteCanvas(C.sprite, 2)}</div>
+      <div class="slotart">${spriteCanvas(heroSprite(h), 2)}</div>
       <div style="flex:1;min-width:0">
         <div class="eyebrow" style="color:${C.color}">${C.name} · Lv ${levelOf(h.xp)} · ${(h.trophies || []).length} ${(h.trophies || []).length === 1 ? "trophy" : "trophies"}</div>
         <div style="font-size:18px;font-weight:bold;margin-top:2px">${esc(h.name)}</div>
@@ -222,7 +222,8 @@ function viewAdvName() {
       <div style="font-size:22px;font-weight:bold">Name your hero</div></div>
     </div>
     <div class="card namecard tex" style="cursor:default">
-      <div class="namehero">${spriteCanvas(C.sprite, 4)}</div>
+      <div class="namehero">${spriteCanvas(lookSprite(S.newCls, S.newLook), 4)}</div>
+      ${(C.looks || []).length > 1 ? `<div class="lookpick" role="group" aria-label="Look">${C.looks.map((L, i) => `<button class="lookbtn" data-act="advLook" data-i="${i}" aria-pressed="${(S.newLook | 0) === i}" style="--cc:${C.color}"><span class="lookart">${spriteCanvas(lookSprite(S.newCls, i), 1)}</span>${esc(L[1])}</button>`).join("")}</div>` : ""}
       <div class="namerow">
         <input id="heroName" class="nameinput" type="text" maxlength="18" autocomplete="off" spellcheck="false"
           placeholder="Hero name" value="${esc(S.nameDraft || "")}" data-enter="advCreateHero">
@@ -256,7 +257,7 @@ function viewHall() {
     const C = CLASSES[h.cls];
     const tl = (h.trophies || []).map(t => { const st = STORIES[t.story]; return st ? esc(st.trophy.name) : ""; }).join(", ");
     return `<div class="herorow">
-      <div class="slotart sm">${spriteCanvas(C.sprite, 2)}</div>
+      <div class="slotart sm">${spriteCanvas(heroSprite(h), 2)}</div>
       <div style="flex:1;min-width:0">
         <div class="hrname">${esc(h.name)} <span class="muted" style="font-weight:normal;font-size:12px">· ${C.name} · Lv ${levelOf(h.xp)}</span></div>
         <div class="herometa">${boonChip(h, true)}${heroTrophyMinis(h, 1)}</div>

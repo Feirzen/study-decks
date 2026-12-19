@@ -971,7 +971,7 @@ function mapLoop(now) {
       if (o.type === "chest" && !ms.opened.includes(o.id) && Math.floor(MS.time * 2) % 3 === 0) { g.fillStyle = "#fffbe6"; g.fillRect(X + 2 + Math.floor(MS.time * 7) % 6, Y + 1, 1, 1); }
     } });
   });
-  const hk = CLASSES[b.h.cls].sprite;
+  const hk = heroSprite(b.h);
   const walking = MS.t < 1;
   things.push({ y: MS.y + 0.01, draw: () => {
     const im = spriteImg(hk, MS.dir < 0); if (!im) return;

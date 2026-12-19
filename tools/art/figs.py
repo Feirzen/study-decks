@@ -84,6 +84,12 @@ def hero_knight(fr):
     f.off(0,6); armored(f, fr); return f
 
 @fig
+def hero_knight2(fr):   # Iron Warden: bucket helm with an ember eye slit, slate armor, navy cape
+    f = Fig(50,66)
+    f.mat('armor','iron').mat('cape','teal').mat('plume','red').mat('leather','leather').mat('gold','gold').mat('visor','void').mat('blade','white').mat('eye','ember')
+    f.off(0,6); armored(f, fr, helm='bucket', plume=False); return f
+
+@fig
 def knight(fr):
     f = Fig(50,66)
     f.mat('armor','iron','aAd').mat('cape','purple','kK').mat('plume','crimson','pP').mat('leather','leather').mat('gold','gold','gG').mat('visor','void','v').mat('blade','white','sS').mat('eye','eyered','r')
@@ -95,10 +101,8 @@ def commander(fr):
     f.mat('armor','black','aAd').mat('cape','crimson','kK').mat('plume','crimson','pP').mat('leather','leather').mat('gold','gold','gGr').mat('visor','void','v').mat('blade','white','sS').mat('eye','eyered','r')
     f.off(0,6); armored(f, fr, helm='horned', plume=False, weapon='great', spikes=True); return f
 
-@fig
-def hero_wizard(fr):
-    f = Fig(50,66); b = 1.5*fr
-    f.mat('robe','purple').mat('panel','violet').mat('gold','gold').mat('skin','skin').mat('beard','white').mat('wood','wood').mat('gem','glow').mat('boot','leather').mat('dark','void')
+def robed(f, fr, hood=False):
+    b = 1.5*fr
     f.off(0,2)
     f.line(40,10,41,62,1.8,'wood','round')
     f.poly([(15,58),(23,58),(23,62),(14,62)],'boot','flat'); f.poly([(25,58),(33,58),(36,62),(25,62)],'boot','flat',b=0.1)
@@ -114,20 +118,32 @@ def hero_wizard(fr):
     f.ell(25.5,15.5,4.8,5.2,'skin','round')
     f.ell(28,14.6,0.75,0.9,'dark','dark',noshadow=True)
     f.poly([(20.5,16.5),(24,17.5),(30.5,17),(29.5,24),(26,29.5),(22,25)],'beard','cloth',wide=True,b=0.15)
-    f.ell(24.5,10.6,11,2.7,'robe','flat',b=-0.02)
-    f.poly([(18,10),(31.5,10),(26.5,3),(19,-0.5),(14.5,1.5),(21,5)],'robe','round',wide=True,b=0.06)
-    f.line(18.5,9.3,31,9.3,1.3,'gold','lit',noshadow=True)
+    if hood:   # deep hood framing the face instead of a pointed hat
+        f.poly([(19,5),(25,2.5),(31,5.5),(33,12),(31.5,19),(30,13),(27,9.5),(22,10),(20,16),(21,24),(16.5,22),(16,12)],'robe','round',wide=True,b=0.04)
+    else:
+        f.ell(24.5,10.6,11,2.7,'robe','flat',b=-0.02)
+        f.poly([(18,10),(31.5,10),(26.5,3),(19,-0.5),(14.5,1.5),(21,5)],'robe','round',wide=True,b=0.06)
+        f.line(18.5,9.3,31,9.3,1.3,'gold','lit',noshadow=True)
     f.poly([(31,23),(37,25),(41.5,35),(35,38.5)],'robe','cloth')
     f.poly([(38,34),(42.5,34),(42.5,38.5),(38,38.5)],'skin','round')
     f.off(0,2)
     f.poly([(40,-1.5),(44.5,4.5),(40,11),(35.5,4.5)],'gem','glow')
     f.line(37,9.5,36,5,0.9,'gold','lit',noshadow=True); f.line(43,9.5,44,5,0.9,'gold','lit',noshadow=True)
-    return f
 
 @fig
-def hero_ranger(fr):
-    f = Fig(50,66); b = 1.5*fr
-    f.mat('cloak','green').mat('tunic','moss').mat('leather','leather').mat('skin','skin').mat('wood','wood').mat('string','white').mat('gold','gold').mat('dark','void').mat('pants','hair')
+def hero_wizard(fr):
+    f = Fig(50,66)
+    f.mat('robe','purple').mat('panel','violet').mat('gold','gold').mat('skin','skin').mat('beard','white').mat('wood','wood').mat('gem','glow').mat('boot','leather').mat('dark','void')
+    robed(f, fr); return f
+
+@fig
+def hero_wizard2(fr):   # Grey Sage: hooded, ash-grey robe, deep blue panel
+    f = Fig(50,66)
+    f.mat('robe','grey').mat('panel','blue').mat('gold','cream').mat('skin','skin').mat('beard','white').mat('wood','wood').mat('gem','glow').mat('boot','leather').mat('dark','void')
+    robed(f, fr, hood=True); return f
+
+def scout(f, fr, hood=True):
+    b = 1.5*fr
     f.off(0,3+b)
     f.poly([(9,14),(13,12),(17,26),(13,28)],'leather','round')
     f.line(10,13,8,7,1,'string','lit',noshadow=True); f.line(12,12.5,11.5,6,1,'string','lit',noshadow=True); f.line(11,13,13.5,7.5,1,'gold','lit',noshadow=True)
@@ -144,15 +160,32 @@ def hero_ranger(fr):
     f.poly([(9.5,21),(14.5,20),(14.5,34),(10,35)],'tunic','round',b=-0.1)
     f.poly([(9,33),(14.2,33),(14.2,41.5),(9.5,41.5)],'leather','round',b=-0.05)
     f.poly([(11,18),(35,18),(36.5,25),(23.5,28.5),(9.5,25)],'cloak','round',wide=True,b=0.08)
-    f.poly([(16,6),(24,2.5),(31,6),(33.5,15),(30.5,21),(18,21),(14.5,14)],'cloak','round',wide=True,b=0.06)
-    f.ell(25.8,13.2,4.4,5.2,'dark','dark',noshadow=True)
-    f.ell(26.8,14.2,3.2,3.9,'skin','round',b=-0.12,noshadow=True)
-    f.ell(28.4,13.2,0.7,0.8,'dark','dark',noshadow=True)
+    if hood:
+        f.poly([(16,6),(24,2.5),(31,6),(33.5,15),(30.5,21),(18,21),(14.5,14)],'cloak','round',wide=True,b=0.06)
+        f.ell(25.8,13.2,4.4,5.2,'dark','dark',noshadow=True)
+        f.ell(26.8,14.2,3.2,3.9,'skin','round',b=-0.12,noshadow=True)
+        f.ell(28.4,13.2,0.7,0.8,'dark','dark',noshadow=True)
+    else:   # bare face under a fur cap
+        f.ell(24.5,13.5,5.4,6.2,'skin','round',b=0.05)
+        f.ell(27.6,13,0.75,0.9,'dark','dark',noshadow=True)
+        f.poly([(18.5,9),(22,4.5),(28,4),(31.5,8.5),(30.5,10.5),(25,8.5),(20,11),(18.5,16)],'fur','cloth',wide=True,b=0.05)
+        f.line(18.8,9.6,31,9.6,1.6,'fur','flat',noshadow=True)
     f.path([(40.5,10),(44,19),(45,30),(45,38),(44,48),(40.5,57)],1.7,'wood','round')
     f.line(40.5,10,40.5,57,0.6,'string','lit',noshadow=True)
     f.poly([(32,20),(37.5,22),(40,32),(34.5,33.5)],'tunic','round')
     f.poly([(34.5,31),(40.5,30.5),(46,36),(45,40.5),(37,39.5)],'leather','round')
-    return f
+
+@fig
+def hero_ranger(fr):
+    f = Fig(50,66)
+    f.mat('cloak','green').mat('tunic','moss').mat('leather','leather').mat('skin','skin').mat('wood','wood').mat('string','white').mat('gold','gold').mat('dark','void').mat('pants','hair')
+    scout(f, fr); return f
+
+@fig
+def hero_ranger2(fr):   # Fur Scout: bare face, fur cap, olive tunic, brown mantle
+    f = Fig(50,66)
+    f.mat('cloak','leather').mat('tunic','moss').mat('leather','wood').mat('skin','skin').mat('wood','wood').mat('string','white').mat('gold','gold').mat('dark','void').mat('pants','hair').mat('fur','hair')
+    scout(f, fr, hood=False); return f
 
 # ------------------------------------------------------------ creatures
 @fig
