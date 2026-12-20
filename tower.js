@@ -710,7 +710,7 @@ function trialEnter(rm) {
   if (rm.trial === "arena") { AR.wait = 0.9; setTimeout(() => say(`The gates slam shut and a crowd roars from the stands! You're in the arena. Challengers will walk out from the far side and come right at you, one at a time. Beat all ${ARENA_WAVES} to open the gates.`, null, "The Arena"), 240); return; }
   if (rm.trial === "chasm") { setTimeout(() => say("The doors slam shut, and the floor falls away into the dark! Narrow bridges lead to an island with a lever. Cracked planks block the way: answer to brace one. Miss, and it snaps and drops you back by the door.", null, "The Chasm"), 240); return; }
   setTimeout(() => say(rm.trial === "torch"
-    ? "The doors slam shut behind you! Three cold braziers stand in the room. Light them all (one question each) to break the seal."
+    ? "The doors slam shut and the room goes black! Three cold braziers wait somewhere in the dark. Light them all (one question each) to break the seal."
     : rm.trial === "maze" ? "A flash of light, then the doors slam shut and everything goes black. You're in a labyrinth! Feel your way to the glowing rune: touching it opens the doors. Riddle gates block the way: answer one to pass. Somewhere in a dead end, a key can light the torches."
     : "The doors slam shut behind you! Defeat everything in this room to break the seal.", null, rm.trial === "maze" ? "The Labyrinth" : "Sealed in"), 240);
 }
