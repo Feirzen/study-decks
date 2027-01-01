@@ -16,6 +16,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "study-decks-public", "database_id": "fe4de8c7-002a-4697-bddf-3e7afa122b18" }
   ],
+  // Only used to fetch the shared settings menu (kit.js). See _cf/public.js.
+  "services": [
+    { "binding": "HUB", "service": "flag-hub", "entrypoint": "Inbox" }
+  ],
   "vars": { "BLOCK": "/sets/,/audio/,/img/,/captions.json,/party/,/tools/,/README.md" },
   "workers_dev": true,
   "preview_urls": false

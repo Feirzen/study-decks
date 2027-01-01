@@ -6,3 +6,5 @@ CREATE TABLE IF NOT EXISTS shares (code TEXT PRIMARY KEY, user_id TEXT NOT NULL,
 CREATE TABLE IF NOT EXISTS signup_log (ip TEXT NOT NULL, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS shares_owner ON shares(user_id, deck_id);
+-- Jan 1, 2027: remembers deleted decks, so a device that was offline can't upload them again
+CREATE TABLE IF NOT EXISTS deleted_decks (user_id TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (user_id, id));

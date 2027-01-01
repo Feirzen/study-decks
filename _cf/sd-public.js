@@ -14,7 +14,7 @@
    Everything else: _cf/public.js (the app's files, minus the private paths in BLOCK).
 
    Safety: passwords are hashed (PBKDF2-SHA256, salted), sessions are random tokens kept only as a hash,
-   the cookie is HttpOnly + Secure, failed logins lock an account for 15 minutes after 8 tries,
+   the cookie is HttpOnly + Secure, failed logins lock an account for 15 minutes after 8 tries (counted before each check),
    new accounts are limited per network, and sizes are capped. No emails are collected. */
 
 import files from "./public.js";
@@ -90,13 +90,12 @@ async function api(req, env, url) {
     if (!okName(username)) return err(400, "Usernames are 3 to 24 letters, numbers, dots, dashes or underscores.");
     if (typeof password !== "string" || password.length < 8 || password.length > 200) return err(400, "Use a password with at least 8 characters.");
     const ip = req.headers.get("cf-connecting-ip") || "?", now = Date.now();
-    const recent = await env.DB.prepare("SELECT COUNT(*) n FROM signup_log WHERE ip = ? AND at > ?").bind(ip, now - DAY).first();
-    if (recent && recent.n >= 5) return err(429, "Too many new accounts from this network today. Try again tomorrow.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first()) return err(409, "That username is taken.");
+    const slot = await env.DB.prepare("INSERT INTO signup_log (ip, at) SELECT ?, ? WHERE (SELECT COUNT(*) FROM signup_log WHERE ip = ? AND at > ?) < 5").bind(ip, now, ip, now - DAY).run();
+    if (!slot.meta.changes) return err(429, "Too many new accounts from this network today. Try again tomorrow.");
     const salt = rand(16), id = "u" + rand(14), rec = recoveryCode();
     await env.DB.prepare("INSERT INTO users (id, username, pw_hash, pw_salt, rec_hash, created) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(id, username, await pbkdf2(password, salt), salt, await pbkdf2(rec, salt + "r"), now).run();
-    await env.DB.prepare("INSERT INTO signup_log (ip, at) VALUES (?, ?)").bind(ip, now).run();
     await env.DB.prepare("DELETE FROM signup_log WHERE at < ?").bind(now - 2 * DAY).run();
     const s = await startSession(env, id);
     return json(200, { user: { id, username }, recovery: rec }, { "set-cookie": cookie(s.token, SESSION_DAYS * 86400) });
@@ -106,12 +105,16 @@ async function api(req, env, url) {
     const b = await body(req, 2048);
     const u = okName(b.username) && await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(b.username).first();
     const now = Date.now();
-    if (u && u.locked_until > now) return err(429, "Too many tries. Wait 15 minutes and try again.");
+    // Count this try BEFORE checking it. The database does these one at a time, so sending many guesses at once can't slip past.
+    if (u) {
+      const t = await env.DB.prepare("UPDATE users SET fails = fails + 1 WHERE id = ? AND locked_until <= ? RETURNING fails").bind(u.id, now).first();
+      if (t && t.fails > 8) await env.DB.prepare("UPDATE users SET fails = 0, locked_until = ? WHERE id = ?").bind(now + 15 * 60000, u.id).run();
+      if (!t || t.fails > 8) return err(429, "Too many tries. Wait 15 minutes and try again.");
+    }
     let good = false;
     if (u && p === "login") good = same(await pbkdf2(String(b.password || ""), u.pw_salt), u.pw_hash);
     if (u && p === "recover") good = same(await pbkdf2(String(b.code || "").trim().toLowerCase(), u.pw_salt + "r"), u.rec_hash);
     if (!good) {
-      if (u) { const f = u.fails + 1; await env.DB.prepare("UPDATE users SET fails = ?, locked_until = ? WHERE id = ?").bind(f >= 8 ? 0 : f, f >= 8 ? now + 15 * 60000 : 0, u.id).run(); }
       return err(401, p === "login" ? "Wrong username or password." : "That recovery code doesn't match.");
     }
     let extra = {};
@@ -148,12 +151,14 @@ async function api(req, env, url) {
 
   if (p === "decks" && M === "GET") {
     const r = await env.DB.prepare("SELECT body, updated FROM decks WHERE user_id = ? ORDER BY updated").bind(user.id).all();
-    return json(200, { decks: (r.results || []).map((x) => Object.assign(outDeck(x.body), { _updated: x.updated })) });
+    const gone = await env.DB.prepare("SELECT id FROM deleted_decks WHERE user_id = ?").bind(user.id).all();
+    return json(200, { deleted: (gone.results || []).map((x) => x.id), decks: (r.results || []).map((x) => Object.assign(outDeck(x.body), { _updated: x.updated })) });
   }
   const dm = p.match(/^decks\/([A-Za-z0-9_-]{1,40})$/);
   if (dm && M === "PUT") {
     const { deck } = await body(req);
     const { out, s } = cleanDeck(deck, dm[1]);
+    if (await env.DB.prepare("SELECT 1 FROM deleted_decks WHERE user_id = ? AND id = ?").bind(user.id, dm[1]).first()) return err(410, "That deck was deleted on another device.");
     const n = await env.DB.prepare("SELECT COUNT(*) n FROM decks WHERE user_id = ? AND id != ?").bind(user.id, dm[1]).first();
     if (n && n.n >= MAX_DECKS) return err(400, `You can keep up to ${MAX_DECKS} decks. Delete one first.`);
     const now = Date.now();
@@ -163,6 +168,7 @@ async function api(req, env, url) {
     return json(200, { ok: true, updated: now });
   }
   if (dm && M === "DELETE") {
+    await env.DB.prepare("INSERT INTO deleted_decks (user_id, id, at) VALUES (?, ?, ?) ON CONFLICT(user_id, id) DO NOTHING").bind(user.id, dm[1], Date.now()).run();
     await env.DB.prepare("DELETE FROM decks WHERE user_id = ? AND id = ?").bind(user.id, dm[1]).run();
     await env.DB.prepare("DELETE FROM shares WHERE user_id = ? AND deck_id = ?").bind(user.id, dm[1]).run();
     return json(200, { ok: true });

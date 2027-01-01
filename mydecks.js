@@ -73,8 +73,14 @@ function cleanMyDeck(d) {
 }
 
 const MyDecks = {
-  list() { try { return JSON.parse(localStorage.getItem(MYDECKS_KEY) || "[]"); } catch (e) { return []; } },
-  save(list) { localStorage.setItem(MYDECKS_KEY, JSON.stringify(list)); },
+  /* every deck on this device. _owner = the account it belongs to (none = made without signing in) */
+  all() { try { return JSON.parse(localStorage.getItem(MYDECKS_KEY) || "[]"); } catch (e) { return []; } },
+  /* on a shared device, a signed-in person sees their own decks and ones nobody has claimed */
+  mine(d) { return !Acct.user || !d._owner || d._owner === Acct.user.id; },
+  list() { return this.all().filter(d => this.mine(d)); },
+  save(list) { const others = this.all().filter(d => !this.mine(d)); localStorage.setItem(MYDECKS_KEY, JSON.stringify(others.concat(list))); },
+  /* a deck's progress goes with it: answers, exam, adventures, highlights, counts */
+  wipe(id) { ["fc:", "fc:exam:", "fc:adv:", "fc:hl:", "fc:meta:"].forEach(k => { try { localStorage.removeItem(k + id); } catch (e) {} }); },
   get(id) { return this.list().find(d => d.id === id) || null; },
   /* put "My decks" into the class list (always present on the public copy, even when empty) */
   attach(manifest) {
@@ -112,8 +118,8 @@ const MyDecks = {
     if (!n) throw new Error("No usable questions found.");
     return { id: "my-" + Date.now().toString(36), class: "My decks", title: String(d.title || "My deck").slice(0, 60), subtitle: String(d.subtitle || "").slice(0, 90), categories: d.categories, _count: n };
   },
-  add(deck) { const list = this.list(); list.push(deck); this.save(list); if (Acct.user) Acct.push(deck).catch(e => Acct.note(e.message)); },
-  remove(id) { this.save(this.list().filter(d => d.id !== id)); try { localStorage.removeItem(metaKey(id)); } catch (e) {} if (Acct.user) Acct.call("DELETE", "decks/" + id).catch(e => Acct.note(e.message)); },
+  add(deck) { const list = this.list(); if (Acct.user) deck._owner = Acct.user.id; list.push(deck); this.save(list); if (Acct.user) Acct.push(deck).catch(e => Acct.note(e.message)); },
+  remove(id) { this.save(this.list().filter(d => d.id !== id)); this.wipe(id); if (Acct.user) Acct.call("DELETE", "decks/" + id).catch(e => Acct.note(e.message)); },
 };
 
 /* ---------- accounts (public copy only): decks follow you to every device, and can be shared by link ---------- */
@@ -132,10 +138,13 @@ const Acct = {
   /* after sign-in: decks from the account join this device's decks, and this device's decks go up to the account */
   async merge() {
     const j = await this.call("GET", "decks");
-    const local = MyDecks.list(), byId = {};
+    const gone = new Set(j.deleted || []), all = MyDecks.list();
+    all.filter(d => gone.has(d.id)).forEach(d => MyDecks.wipe(d.id));         // deleted on another device
+    const local = all.filter(d => !gone.has(d.id)), byId = {}, me = this.user && this.user.id;
     local.forEach(d => byId[d.id] = d);
     (j.decks || []).forEach(d => { byId[d.id] = cleanMyDeck(d); });
-    const up = local.filter(d => !(j.decks || []).some(x => x.id === d.id));
+    const up = local.filter(d => !(j.decks || []).some(x => x.id === d.id));   // list() already leaves out other people's decks
+    Object.values(byId).forEach(d => { d._owner = me; });
     MyDecks.save(Object.values(byId));
     for (const d of up) await this.push(d);
     MyDecks.attach(S.manifest);

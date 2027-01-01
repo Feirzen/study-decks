@@ -8,10 +8,14 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
-    "run_worker_first": ["/_fh/*"]
+    "run_worker_first": ["/_fh/*", "/api/*"]
   },
   "services": [
     { "binding": "HUB", "service": "flag-hub", "entrypoint": "Inbox" }
+  ],
+  // Your progress (tables: _cf/progress-schema.sql). Branch previews don't get this, so a test build can't touch it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "study-decks-progress", "database_id": "b8975703-8c49-4a2d-a440-f1f90a2cd68c" }
   ],
   // Branch previews (night shift proposals) reach the live Flag Hub the same way.
   "previews": {
