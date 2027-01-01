@@ -40,7 +40,7 @@ function recoveryCode() { const w = crypto.getRandomValues(new Uint32Array(5)); 
 async function body(req, max = MAX_DECK + 4096) {
   const t = await req.text();
   if (t.length > max) throw Object.assign(new Error("That's too big."), { status: 413 });
-  try { return JSON.parse(t || "{}"); } catch (e) { throw Object.assign(new Error("Bad request."), { status: 400 }); }
+  try { return JSON.parse(t || "{}") || {}; } catch (e) { throw Object.assign(new Error("Bad request."), { status: 400 }); }
 }
 async function currentUser(req, env) {
   const m = (req.headers.get("cookie") || "").match(/(?:^|;\s*)sd_session=([A-Za-z0-9]+)/);
@@ -55,9 +55,24 @@ async function startSession(env, userId, extra = {}) {
   await env.DB.prepare("DELETE FROM sessions WHERE expires < ?").bind(Date.now()).run();
   return { token, ...extra };
 }
+/* Decks can be opened by other people, so keep only what a quiz needs, as plain text and numbers.
+   Used when saving AND when sending a deck out, so older saved decks are covered too. */
+function cleanCategories(cats) {
+  const s = (v) => String(v == null ? "" : v), num = (v) => (Array.isArray(v) ? v.map(Number).filter(Number.isFinite) : Number(v) || 0);
+  return (Array.isArray(cats) ? cats : []).filter((c) => c && Array.isArray(c.questions)).map((c) => {
+    const out = { category: s(c.category), questions: c.questions.filter((q) => q && Array.isArray(q.options)).map((q) => {
+      const o = { id: s(q.id).replace(/[<>"]/g, ""), type: q.type !== "mc" && (q.type === "multi" || Array.isArray(q.answer)) ? "multi" : "mc", question: s(q.question), options: q.options.map(s), answer: num(q.answer), explanation: s(q.explanation) };
+      if (Array.isArray(q.answers)) o.answers = num(q.answers);
+      return o;
+    }) };
+    if (/^#[0-9a-f]{3,8}$/i.test(c.color || "")) out.color = c.color;
+    return out;
+  });
+}
+const outDeck = (text) => { const d = JSON.parse(text); d.categories = cleanCategories(d.categories); return d; };
 function cleanDeck(d, id) {
   if (!d || typeof d !== "object" || !Array.isArray(d.categories)) throw Object.assign(new Error("That deck is missing its questions."), { status: 400 });
-  const out = { id, title: String(d.title || "My deck").slice(0, 60), subtitle: String(d.subtitle || "").slice(0, 90), categories: d.categories, _count: Number(d._count) || 0 };
+  const out = { id, title: String(d.title || "My deck").slice(0, 60), subtitle: String(d.subtitle || "").slice(0, 90), categories: cleanCategories(d.categories), _count: Number(d._count) || 0 };
   const s = JSON.stringify(out);
   if (s.length > MAX_DECK) throw Object.assign(new Error("That deck is too big (400 KB max)."), { status: 413 });
   return { out, s };
@@ -125,7 +140,7 @@ async function api(req, env, url) {
     const row = await env.DB.prepare("SELECT title, body FROM shares WHERE code = ?").bind(code).first();
     if (!row) return err(404, "That share link doesn't work anymore.");
     await env.DB.prepare("UPDATE shares SET opens = opens + 1 WHERE code = ?").bind(code).run();
-    return json(200, { deck: JSON.parse(row.body) });
+    return json(200, { deck: outDeck(row.body) });
   }
 
   const user = await currentUser(req, env);
@@ -133,7 +148,7 @@ async function api(req, env, url) {
 
   if (p === "decks" && M === "GET") {
     const r = await env.DB.prepare("SELECT body, updated FROM decks WHERE user_id = ? ORDER BY updated").bind(user.id).all();
-    return json(200, { decks: (r.results || []).map((x) => Object.assign(JSON.parse(x.body), { _updated: x.updated })) });
+    return json(200, { decks: (r.results || []).map((x) => Object.assign(outDeck(x.body), { _updated: x.updated })) });
   }
   const dm = p.match(/^decks\/([A-Za-z0-9_-]{1,40})$/);
   if (dm && M === "PUT") {

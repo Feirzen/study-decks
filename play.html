@@ -151,15 +151,15 @@
     }
     const s = V.st, banner = V.hostGone ? `<div class="glass wait" style="border-color:var(--bad)">The big screen lost its connection. Hang tight<span class="dots"><i></i><i></i><i></i></span></div>` : V.conn !== "open" ? `<div class="glass wait">Connecting<span class="dots"><i></i><i></i><i></i></span></div>` : "";
     if (!s) return head() + (banner || `<div class="glass wait">Joining<span class="dots"><i></i><i></i><i></i></span></div>`);
-    if (s.phase === "lobby") return head() + banner + `<div class="glass" style="text-align:center"><div style="display:grid;place-items:center;margin:6px 0 10px">${sp(CLS[s.you.cls].sprite, 3)}</div><h1>You're in, ${esc(s.you.name)}!</h1><p class="muted">${s.n} in the party. Watch the big screen. The game starts when the host is ready.</p><button class="big" data-a="edit" style="background:var(--surface2);color:var(--text);border:1.5px solid var(--border2)">Change name or fighter</button></div>`;
+    if (s.phase === "lobby") return head() + banner + `<div class="glass" style="text-align:center"><div style="display:grid;place-items:center;margin:6px 0 10px">${sp(CLS[s.you.cls].sprite, 3)}</div><h1>You're in, ${esc(s.you.name)}!</h1><p class="muted">${+s.n || 0} in the party. Watch the big screen. The game starts when the host is ready.</p><button class="big" data-a="edit" style="background:var(--surface2);color:var(--text);border:1.5px solid var(--border2)">Change name or fighter</button></div>`;
     if (s.phase === "end") {
       const e = s.end, raid = s.mode === "raid";
-      return head() + `<div class="glass" style="text-align:center"><div class="eyebrow" style="color:var(--pc)">${raid ? (e.won ? "Raid won" : "The party fell") : "Duel over"}</div><div class="rank">#${e.rank}</div><p class="muted" style="margin-top:6px">of ${e.total}</p>
+      return head() + `<div class="glass" style="text-align:center"><div class="eyebrow" style="color:var(--pc)">${raid ? (e.won ? "Raid won" : "The party fell") : "Duel over"}</div><div class="rank">#${+e.rank || 0}</div><p class="muted" style="margin-top:6px">of ${+e.total || 0}</p>
         <h1 style="margin-top:10px">${e.rank === 1 ? (raid ? "MVP!" : "You win!") : raid && e.won ? "Victory!" : "Good fight"}</h1>
-        <p class="muted">${s.you.right} right, ${s.you.wrong} missed${raid ? " · " + s.you.score + " damage" : ""}. Stay here for the next game.</p></div>`;
+        <p class="muted">${+s.you.right || 0} right, ${+s.you.wrong || 0} missed${raid ? " · " + (+s.you.score || 0) + " damage" : ""}. Stay here for the next game.</p></div>`;
     }
     const q = s.q, rev = s.phase === "reveal", multi = q.type !== "mc", you = s.you;
-    const boss = s.boss ? `<div class="bossbar"><span>${esc(s.boss.name)} · ${s.boss.hp} / ${s.boss.max}</span><div class="bar"><div style="width:${s.boss.hp / s.boss.max * 100}%"></div></div></div>` : "";
+    const boss = s.boss ? `<div class="bossbar"><span>${esc(s.boss.name)} · ${+s.boss.hp || 0} / ${+s.boss.max || 0}</span><div class="bar"><div style="width:${s.boss.hp / s.boss.max * 100}%"></div></div></div>` : "";
     const opts = q.opts.map((t, i) => {
       const sel = V.sel.includes(i), good = rev && s.reveal.good.includes(i);
       const cls = rev ? (good ? "good" : sel ? "bad" : "dim") : sel ? "sel" : V.sent ? "dim" : "";
@@ -172,7 +172,7 @@
     } else if (V.sent) foot = `<div class="glass wait">Locked in. Waiting for the others<span class="dots"><i></i><i></i><i></i></span></div>`;
     else if (multi) foot = `<button class="big" data-a="lock" ${V.sel.length ? "" : "disabled"}>Lock in</button>`;
     const note = you.down && !rev ? `<div class="glass wait" style="padding:10px 14px">${s.mode === "raid" ? "You're down. A right answer gets you back up." : "You're out, but you can keep answering."}</div>` : "";
-    return head() + banner + boss + note + `<div class="glass"><div class="eyebrow">${multi ? "Select all that apply" : "Pick one"} · question ${q.round}</div><div class="qtext">${esc(q.text)}</div>${q.img ? `<img src="${esc(q.img)}" alt="Diagram" style="display:block;max-width:100%;max-height:240px;margin:12px auto 0;padding:8px;border-radius:12px;background:#fff">` : ""}${rev ? "" : `<div class="timer"><div id="tbar"></div></div>`}</div><div class="opts">${opts}</div>${foot}`;
+    return head() + banner + boss + note + `<div class="glass"><div class="eyebrow">${multi ? "Select all that apply" : "Pick one"} · question ${+q.round || 0}</div><div class="qtext">${esc(q.text)}</div>${q.img ? `<img src="${esc(q.img)}" alt="Diagram" style="display:block;max-width:100%;max-height:240px;margin:12px auto 0;padding:8px;border-radius:12px;background:#fff">` : ""}${rev ? "" : `<div class="timer"><div id="tbar"></div></div>`}</div><div class="opts">${opts}</div>${foot}`;
   }
   function draw() {
     const html = view(), key = html;

@@ -1655,7 +1655,7 @@ function viewBattle() {
     if (isSel && !S.feedback) { border = "var(--accent)"; bg = "var(--accBg)"; }
     if (S.feedback === "incorrect" && isSel && !isCorrect) { border = "var(--bad)"; bg = "var(--badBg)"; }
     return `<button class="opt tex" data-act="pick" data-pos="${pos}" style="border-color:${border};background:${bg}">
-      <span class="box ${q.type}" style="border-color:${isSel ? "var(--accent)" : "color-mix(in srgb, var(--text) 32%, transparent)"};background:${isSel ? "var(--accent)" : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
+      <span class="box ${q.type === "mc" ? "mc" : "multi"}" style="border-color:${isSel ? "var(--accent)" : "color-mix(in srgb, var(--text) 32%, transparent)"};background:${isSel ? "var(--accent)" : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
       <span>${esc(q.options[origIdx])}</span>
     </button>`;
   }).join("");
@@ -1714,7 +1714,7 @@ function viewBattle() {
       <span class="eyebrow" style="color:${C.color}">${esc(h.name)} · ${C.name}</span>
       <div style="display:flex;align-items:center;gap:12px">
         ${typeof lessonBtn === "function" && !b.lvl ? lessonBtn(q) : ""}
-        <button class="star" ${b.lvl ? 'data-hide="1"' : ""} data-act="star" data-id="${q.id}" style="color:${starred ? "var(--star)" : "var(--muted)"}">${I.star(starred, 20)}</button>
+        <button class="star" ${b.lvl ? 'data-hide="1"' : ""} data-act="star" data-id="${esc(q.id)}" style="color:${starred ? "var(--star)" : "var(--muted)"}">${I.star(starred, 20)}</button>
       </div>
     </div>
     <div class="bgrid">

@@ -52,6 +52,26 @@ Rules:
 My study material:
 `;
 
+/* Every deck that didn't come with the app (pasted, shared by link, or from an account) goes through here:
+   only the fields a quiz needs, as plain text and numbers, so a shared deck can never carry code.
+   Also fills in "answers", which the quiz screens use to grade select-all questions. */
+function cleanMyDeck(d) {
+  const s = v => String(v == null ? "" : v), safeId = v => s(v).replace(/[<>"]/g, "");
+  let n = 0;
+  const categories = ((d && Array.isArray(d.categories)) ? d.categories : []).filter(c => c && Array.isArray(c.questions)).map(c => {
+    const out = { category: s(c.category), questions: c.questions.filter(q => q && Array.isArray(q.options) && q.options.length >= 2).map(q => {
+      const multi = q.type !== "mc" && (q.type === "multi" || Array.isArray(q.answer)), id = safeId(q.id) || "q" + (n + 1); n++;
+      const list = [].concat(Array.isArray(q.answers) ? q.answers : q.answer).map(Number).filter(x => x >= 0 && x < q.options.length);
+      const o = { id, type: multi ? "multi" : "mc", question: s(q.question), options: q.options.map(s), answer: multi ? list : Number(q.answer) || 0, explanation: s(q.explanation) };
+      if (multi) o.answers = list;
+      return o;
+    }) };
+    if (/^#[0-9a-f]{3,8}$/i.test(c.color || "")) out.color = c.color;
+    return out;
+  }).filter(c => c.questions.length);
+  return { id: safeId(d && d.id), class: "My decks", title: s((d && d.title) || "My deck").slice(0, 60), subtitle: s(d && d.subtitle).slice(0, 90), categories, _count: n };
+}
+
 const MyDecks = {
   list() { try { return JSON.parse(localStorage.getItem(MYDECKS_KEY) || "[]"); } catch (e) { return []; } },
   save(list) { localStorage.setItem(MYDECKS_KEY, JSON.stringify(list)); },
@@ -114,7 +134,7 @@ const Acct = {
     const j = await this.call("GET", "decks");
     const local = MyDecks.list(), byId = {};
     local.forEach(d => byId[d.id] = d);
-    (j.decks || []).forEach(d => { delete d._updated; byId[d.id] = d; });
+    (j.decks || []).forEach(d => { byId[d.id] = cleanMyDeck(d); });
     const up = local.filter(d => !(j.decks || []).some(x => x.id === d.id));
     MyDecks.save(Object.values(byId));
     for (const d of up) await this.push(d);
@@ -170,7 +190,7 @@ async function openShared(code) {
   history.replaceState(null, "", location.pathname);
   try {
     const { deck } = await Acct.call("GET", "shared/" + encodeURIComponent(code));
-    const copy = Object.assign({}, deck, { id: "my-" + Date.now().toString(36) });
+    const copy = Object.assign(cleanMyDeck(deck), { id: "my-" + Date.now().toString(36) });
     S.shared = copy; goto("make");
   } catch (e) { Acct.msg = e.message; Acct.err = true; goto("make"); }
 }
@@ -204,7 +224,7 @@ function acctCard() {
 function loadSetFile(file) {
   if (String(file).startsWith("local:")) {
     const d = MyDecks.get(file.slice(6));
-    return d ? Promise.resolve(JSON.parse(JSON.stringify(d))) : Promise.reject(new Error("That deck isn't on this device anymore."));
+    return d ? Promise.resolve(cleanMyDeck(d)) : Promise.reject(new Error("That deck isn't on this device anymore."));
   }
   return fetch(file, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("deck " + r.status); return r.json(); });
 }
@@ -268,9 +288,9 @@ function mkDel(id) {
 .mk-err{color:#ef4444;font-size:13px;margin:8px 0 0}.mk-ok{color:var(--accent);font-size:13px;margin:8px 0 0}
 .mk-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:12px 14px}
 .mk-del{flex:none;padding:8px 12px;font-size:13px}
-.mk-in{display:block;width:100%;box-sizing:border-box;margin-top:8px;height:46px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font:16px inherit;padding:0 12px}
+.mk-in{display:block;width:100%;box-sizing:border-box;margin-top:8px;height:46px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-family:inherit;font-size:16px;padding:0 12px}
 .mk-tabs{display:flex;gap:4px;background:var(--surface);border-radius:12px;padding:4px}
-.mk-tabs button{flex:1;border:0;background:none;color:var(--muted);font:bold 13px inherit;padding:9px 4px;border-radius:9px;cursor:pointer}
+.mk-tabs button{flex:1;border:0;background:none;color:var(--muted);font-family:inherit;font-weight:bold;font-size:13px;padding:9px 4px;border-radius:9px;cursor:pointer}
 .mk-tabs button.on{background:var(--bg);color:var(--text)}
 .mk-rec{display:grid;gap:8px;padding:12px;border-radius:12px;border:1.5px dashed var(--accent);margin-bottom:10px}
 .mk-rec code{font-size:16px;font-weight:bold;letter-spacing:.5px;word-break:break-all;color:var(--accent)}

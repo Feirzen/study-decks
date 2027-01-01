@@ -441,7 +441,7 @@ function viewQuiz() {
     if (isSel && !S.feedback) { border = col; bg = tint(c.color, 14); }
     if (S.feedback === "incorrect" && isSel && !isCorrect) { border = "var(--bad)"; bg = "var(--badBg)"; }
     return `<button class="opt" data-act="pick" data-pos="${pos}" style="border-color:${border};background:${bg}">
-      <span class="box ${q.type}" style="border-color:${isSel ? col : "var(--border2)"};background:${isSel ? col : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
+      <span class="box ${q.type === "mc" ? "mc" : "multi"}" style="border-color:${isSel ? col : "var(--border2)"};background:${isSel ? col : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
       <span>${esc(q.options[origIdx])}</span>
     </button>`;
   }).join("");
@@ -475,7 +475,7 @@ function viewQuiz() {
         <span class="eyebrow" style="color:${col}">${esc(c.category)}</span>
       </div>
       <div style="display:flex;align-items:center;gap:12px">
-        <button class="star" data-act="star" data-id="${q.id}" style="color:${starred ? "var(--star)" : "var(--muted)"}">${I.star(starred, 20)}</button>
+        <button class="star" data-act="star" data-id="${esc(q.id)}" style="color:${starred ? "var(--star)" : "var(--muted)"}">${I.star(starred, 20)}</button>
         <span class="muted" style="font-size:13px">${S.qi + 1}/${c.questions.length}</span>
       </div>
     </div>
@@ -520,7 +520,7 @@ function viewShuffle() {
     if (isSel && !S.feedback) { border = col; bg = tint(q._cat ? q._cat.color : "#0EA5E9", 14); }
     if (S.feedback === "incorrect" && isSel && !isCorrect) { border = "var(--bad)"; bg = "var(--badBg)"; }
     return `<button class="opt" data-act="pick" data-pos="${pos}" style="border-color:${border};background:${bg}">
-      <span class="box ${q.type}" style="border-color:${isSel ? col : "var(--border2)"};background:${isSel ? col : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
+      <span class="box ${q.type === "mc" ? "mc" : "multi"}" style="border-color:${isSel ? col : "var(--border2)"};background:${isSel ? col : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
       <span>${esc(q.options[origIdx])}</span>
     </button>`;
   }).join("");
@@ -549,7 +549,7 @@ function viewShuffle() {
     </div>
     <div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-bottom:10px">
       ${typeof lessonBtn === "function" ? lessonBtn(q) : ""}
-      <button class="star" data-act="star" data-id="${q.id}" style="color:${starred ? "var(--star)" : "var(--muted)"}">${I.star(starred, 20)}</button>
+      <button class="star" data-act="star" data-id="${esc(q.id)}" style="color:${starred ? "var(--star)" : "var(--muted)"}">${I.star(starred, 20)}</button>
     </div>
     <div class="card" style="cursor:default;margin-bottom:18px">
       <div class="eyebrow qline" style="color:${col};margin-bottom:10px"><span>${q.type === "mc" ? "Multiple Choice" : "Select All That Apply"}</span>${q._cat ? `<span class="qt-cat">${esc(q._cat.category)}</span>` : ""}</div>

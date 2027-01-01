@@ -144,7 +144,7 @@ function viewExam() {
   const opts = order.map(orig => {
     const on = sel.includes(orig);
     return `<button class="opt ex-opt ${on ? "on" : ""}" data-act="examPick" data-o="${orig}">
-      <span class="box ${q.type}" style="border-color:${on ? "var(--star)" : "var(--border2)"};background:${on ? "var(--star)" : "transparent"}">${on ? '<span class="dot"></span>' : ""}</span>
+      <span class="box ${q.type === "mc" ? "mc" : "multi"}" style="border-color:${on ? "var(--star)" : "var(--border2)"};background:${on ? "var(--star)" : "transparent"}">${on ? '<span class="dot"></span>' : ""}</span>
       <span>${esc(q.options[orig])}</span>
     </button>`;
   }).join("");

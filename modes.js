@@ -315,7 +315,7 @@ const ARC = (function () {
       if (isSel && !S.feedback) { border = "var(--accent)"; bg = "var(--accBg)"; }
       if (S.feedback === "incorrect" && isSel && !isCorrect) { border = "var(--bad)"; bg = "var(--badBg)"; }
       return `<button class="opt tex" data-act="arcPick" data-pos="${pos}" style="border-color:${border};background:${bg}">
-        <span class="box ${q.type}" style="border-color:${isSel ? "var(--accent)" : "color-mix(in srgb, var(--text) 32%, transparent)"};background:${isSel ? "var(--accent)" : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
+        <span class="box ${q.type === "mc" ? "mc" : "multi"}" style="border-color:${isSel ? "var(--accent)" : "color-mix(in srgb, var(--text) 32%, transparent)"};background:${isSel ? "var(--accent)" : "transparent"}">${isSel ? '<span class="dot"></span>' : ""}</span>
         <span>${esc(q.options[origIdx])}</span>
       </button>`;
     }).join("");
