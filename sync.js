@@ -33,7 +33,13 @@ function sxDeckSize(d) {
   if (ans) bits.push(ans + " answered");
   if (adv.length) bits.push(adv.length + " adventure" + (adv.length > 1 ? "s" : "") + " (floor " + Math.max(...adv.map(a => a.floor || 1)) + ")");
   if (ex) bits.push(ex + " practice exam" + (ex > 1 ? "s" : ""));
-  return { n: ans + adv.length * 50 + ex, text: bits.join(" · ") || "nothing yet" };
+  // a deck where you only starred, highlighted or ticked lessons still counts, or Transfer would leave it behind
+  const p = d.progress || {}, cnt = o => Object.values(o || {}).filter(Boolean).length;
+  const les = cnt(p.lessons) + cnt(p.readiness), star = cnt(p.starred), hl = Object.values(d.hl || {}).reduce((a, l) => a + ((l && l.items) || []).length, 0);
+  if (les) bits.push(les + " lesson or checklist mark" + (les > 1 ? "s" : ""));
+  if (star) bits.push(star + " starred");
+  if (hl) bits.push(hl + " highlight" + (hl > 1 ? "s" : ""));
+  return { n: ans + adv.length * 50 + ex + les + star + hl, text: bits.join(" · ") || "nothing yet" };
 }
 function sxHeroText(h) {
   const names = heroBoons(h).filter(Boolean).map(id => (boonById(id) || {}).name).filter(Boolean);
