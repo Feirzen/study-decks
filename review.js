@@ -210,4 +210,7 @@ const RV = { q: [], i: 0, total: 0, right: 0, back: 0, sel: [], fb: null, idk: f
 .rv-row[aria-checked="true"] i { background: var(--accent); } .rv-row[aria-checked="true"] i::after { transform: translateX(16px); }
 @media (prefers-reduced-motion: reduce) { .rv .card, .rv-end { animation: none; } .rv-ic { transition: none; } }`;
   document.head.appendChild(st);
+
+  /* the home screen can draw before this file has loaded (a cached deck list arrives fast): draw it again with the row in */
+  if (S.manifest && S.screen === "home" && !document.querySelector(".rvmini")) render();
 })();

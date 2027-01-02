@@ -19,6 +19,10 @@ JOBS = [  # (script module, SET env or None, deck json)
     ("chem", "sets/chem-481/exam-2.json", "sets/chem-481/exam-2.json"),
     ("chem", "sets/chem-481/exam-3.json", "sets/chem-481/exam-3.json"),
     ("chem", "sets/chem-481/exam-4.json", "sets/chem-481/exam-4.json"),
+    ("aaprep", "sets/aa-prep/drug-basics.json", "sets/aa-prep/drug-basics.json"),
+    ("aaprep", "sets/aa-prep/math.json", "sets/aa-prep/math.json"),
+    ("aaprep", "sets/aa-prep/gas-physics.json", "sets/aa-prep/gas-physics.json"),
+    ("aaprep", "sets/aa-prep/airway-terms.json", "sets/aa-prep/airway-terms.json"),
     ("aaprep", "sets/aa-prep/heart-lungs.json", "sets/aa-prep/heart-lungs.json"),
 ]
 
