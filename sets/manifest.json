@@ -12,6 +12,38 @@
           "color": "#14B8A6",
           "file": "sets/aa-prep/heart-lungs.json",
           "drip": true
+        },
+        {
+          "id": "aa-prep-drug-basics",
+          "title": "Drug basics",
+          "subtitle": "How drugs move and act, autonomic drugs, the main families",
+          "color": "#8B5CF6",
+          "file": "sets/aa-prep/drug-basics.json",
+          "drip": true
+        },
+        {
+          "id": "aa-prep-math",
+          "title": "Anesthesia math",
+          "subtitle": "Percent solutions, dilutions, infusion rates, conversions",
+          "color": "#F59E0B",
+          "file": "sets/aa-prep/math.json",
+          "drip": true
+        },
+        {
+          "id": "aa-prep-gas-physics",
+          "title": "Gas physics",
+          "subtitle": "Gas laws, cylinders, flow, vapor and solubility",
+          "color": "#0EA5E9",
+          "file": "sets/aa-prep/gas-physics.json",
+          "drip": true
+        },
+        {
+          "id": "aa-prep-airway-terms",
+          "title": "Airway and medical terms",
+          "subtitle": "Larynx anatomy, nerves, and the words you'll read all day",
+          "color": "#EC4899",
+          "file": "sets/aa-prep/airway-terms.json",
+          "drip": true
         }
       ]
     },

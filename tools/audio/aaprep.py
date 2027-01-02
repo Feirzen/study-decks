@@ -4,8 +4,14 @@ SET = os.environ.get("SET", "/home/claude/study-decks/sets/aa-prep/heart-lungs.j
 SAY = [("A 400 mL breath", "A 400 milliliter breath"), ("mL per cmH₂O", "milliliters per centimeter of water"), ("cmH₂O", "centimeters of water"), ("PaCO₂", "P A C O 2"), ("PaO₂", "P A O 2"), ("HCO₃", "bicarb"), ("CO₂", "C O 2"), ("2,3-BPG", "two three B P G"),
        ("V/Q", "V Q"), ("**pH**", "P H"), ("pH", "P H"), ("SVR", "S V R"), ("CVP", "C V P"), ("FRC", "F R C"), ("PEEP", "peep"), ("MAP", "M A P"),
        (" mL", " milliliters"), (" x ", " times "), (" = ", " equals "), (" + ", " plus "), ("90/60", "90 over 60"), ("7.35 to 7.45", "7.35 to 7.45"), ("**", "")]
+RX = [(r"\b1:([\d,]+)", r"1 to \1"), (r"4-2-1", "four two one"), (r"\bmcg\b", "micrograms"), (r"\bmg\b", "milligrams"), (r"\bmL\b", "milliliters"), (r"\bkg\b", "kilograms"), (r"\blb\b", "pounds"),
+      (r"\bpsi\b", "P S I"), (r"\bmmHg\b", "millimeters of mercury"), (r"°C\b", " degrees Celsius"), (r"\bGABA\b", "gabba"), (r"\bNMDA\b", "N M D A"), (r"\bMAC\b", "mack"), (r"\bIVs\b", "I Vs"), (r"\bIV\b", "I V"),
+      (r"(?<![\w])-(?=[a-z])", ""), (r"\b(per|each) (microgram|milligram|milliliter|kilogram|pound)s\b", r"\1 \2"), (r"\b1 (microgram|milligram|milliliter|kilogram|pound)s\b", r"1 \1"), (r"\bper min\b", "per minute"), (r"\bevery kilograms\b", "every kilogram"), (r"\b(A \d+) (kilogram)s\b", r"\1 \2"), (r"blood:gas", "blood gas"), (r"Blood:gas", "Blood gas")]
+NEW = not os.path.basename(SET).startswith("heart-lungs")   # the first deck was recorded before these rules
 def say(s):
     for a, b in SAY: s = s.replace(a, b)
+    if NEW:
+        for a, b in RX: s = re.sub(a, b, s)
     return re.sub(r"\s+", " ", s).strip()
 def text(cat, l):
     out = [f"{cat}. {l['title']}."]; W = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"]
@@ -25,14 +31,6 @@ def text(cat, l):
 def tracks():
     d = json.load(open(SET, encoding="utf-8"))
     return d, [{"id": l["id"], "title": l["title"], "parts": text(c["category"], l)} for c in d["categories"] for l in c["lessons"]]
-OVERVIEW = [{"id": "aa-ov-1", "title": "The big picture: one trip around the loop", "parts": [
- "Heart and lungs. The big picture.",
- "Everything in this deck is one delivery route. Oxygen gets into the lungs, crosses into blood, rides on hemoglobin, and the heart pushes it out to the tissue. Carbon dioxide makes the trip home. When something goes wrong, you're just asking where the route broke.",
- "Start with the lungs. What's left after a normal breath out is the functional residual capacity, and that's the oxygen tank. Lying flat shrinks it. Anesthesia shrinks it. So do obesity and pregnancy. That's why patients breathe oxygen before going to sleep. You're filling the tank.",
- "Next, air and blood have to meet. Blood with no air is shunt, and you see low oxygen. Air with no blood is dead space, and you see trouble clearing carbon dioxide.",
- "Then the ride. Nearly all the oxygen is on hemoglobin. The curve is flat up top and steep below a saturation of about ninety. Working tissue is warm and acidic, and that makes hemoglobin let go.",
- "Now the pump. Cardiac output is rate times stroke volume, and stroke volume comes from preload, afterload and contractility. Multiply output by resistance and you've got blood pressure. So when pressure drops, run that list.",
- "Last, acid and base. The lungs set carbon dioxide in minutes. The kidneys set bicarb over days. Look at the P H, then ask which one started it.",
- "That's the whole loop. None of this is new to you. You're just dusting it off, so that when it shows up in the first few weeks, it already feels familiar."]}]
+OVERVIEW = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "aaprep-overviews.json"), encoding="utf-8"))[os.path.basename(SET)[:-5]]
 if __name__ == "__main__":
     for t in tracks()[1] + OVERVIEW: print("=====", t["id"], t["title"]); print("\n".join(t["parts"]))

@@ -1,0 +1,75 @@
+{
+ "heart-lungs": [
+  {
+   "id": "aa-ov-1",
+   "title": "The big picture: one trip around the loop",
+   "parts": [
+    "Heart and lungs. The big picture.",
+    "Everything in this deck is one delivery route. Oxygen gets into the lungs, crosses into blood, rides on hemoglobin, and the heart pushes it out to the tissue. Carbon dioxide makes the trip home. When something goes wrong, you're just asking where the route broke.",
+    "Start with the lungs. What's left after a normal breath out is the functional residual capacity, and that's the oxygen tank. Lying flat shrinks it. Anesthesia shrinks it. So do obesity and pregnancy. That's why patients breathe oxygen before going to sleep. You're filling the tank.",
+    "Next, air and blood have to meet. Blood with no air is shunt, and you see low oxygen. Air with no blood is dead space, and you see trouble clearing carbon dioxide.",
+    "Then the ride. Nearly all the oxygen is on hemoglobin. The curve is flat up top and steep below a saturation of about ninety. Working tissue is warm and acidic, and that makes hemoglobin let go.",
+    "Now the pump. Cardiac output is rate times stroke volume, and stroke volume comes from preload, afterload and contractility. Multiply output by resistance and you've got blood pressure. So when pressure drops, run that list.",
+    "Last, acid and base. The lungs set carbon dioxide in minutes. The kidneys set bicarb over days. Look at the P H, then ask which one started it.",
+    "That's the whole loop. None of this is new to you. You're just dusting it off, so that when it shows up in the first few weeks, it already feels familiar."
+   ]
+  }
+ ],
+ "drug-basics": [
+  {
+   "id": "aa-db-ov",
+   "title": "The big picture: two questions for any drug",
+   "parts": [
+    "Drug basics. The big picture.",
+    "There are a lot of drugs in anesthesia, and it's easy to drown in names. So don't start with names. Start with two questions. Where does it go, and what does it turn on or off?",
+    "Where it goes: a drug lands in the blood and spreads. The brain fills up first because it gets so much blood. Then the drug drifts off to muscle and other tissue, and the patient wakes up. That's redistribution, and it explains most of what you see with a single dose.",
+    "What it touches: there are only a handful of targets. Gabba is the brain's brake, and most sleep drugs push on it. N M D A is ketamine's target. Mu is for opioids. Sodium channels are for local anesthetics. And nicotinic receptors on muscle are for paralysis.",
+    "Then there's the autonomic side, which is how you steer. Alpha one tightens vessels. Beta one drives the heart. Beta two opens the lungs. Muscarinic slows things down and makes them wet.",
+    "Last thing. Every drug has a cost, and a lot of them have an undo button. If you know the target, you can usually guess both. You don't have to memorize your way through this. You can reason most of it out."
+   ]
+  }
+ ],
+ "math": [
+  {
+   "id": "aa-mt-ov",
+   "title": "The big picture: same first move every time",
+   "parts": [
+    "Anesthesia math. The big picture.",
+    "Nothing in here is hard math. It's multiplying and dividing. What makes it feel hard is that the label, the order and the pump all speak different units.",
+    "So every problem has the same first move. Turn the label into milligrams per milliliter. One percent is ten. A ratio is a million divided by the second number, in micrograms.",
+    "Then there are two kinds of questions. How much do I draw up? That's dose divided by concentration. And how fast do I run it? That's dose times weight, times sixty, divided by concentration.",
+    "Last, check yourself. If the answer is a tenth of a milliliter or half a liter, something slipped. Usually it's a decimal place or the sixty.",
+    "Do a few of these a week and they turn automatic. That's the goal. When your hands are busy, you don't want to be doing long division."
+   ]
+  }
+ ],
+ "gas-physics": [
+  {
+   "id": "aa-gp-ov",
+   "title": "The big picture: from the tank to the lungs",
+   "parts": [
+    "Gas physics. The big picture.",
+    "You already took physics. This is the small slice of it that an anesthesia machine runs on.",
+    "Start at the back wall. Gas sits in tanks under pressure. The gas laws tell you what that pressure means, and why an oxygen gauge is honest while a nitrous oxide gauge isn't.",
+    "Then the gas has to move. It goes through hoses, a breathing tube and airways, and the size of the tube matters more than anything else. Radius to the fourth power. Short and wide wins.",
+    "On the way, it picks up anesthetic vapor. How much depends on vapor pressure, and that depends on temperature.",
+    "Finally it reaches the lungs and has to cross into blood. Partial pressure pushes it, and solubility decides how much soaks in. Low solubility, fast sleep.",
+    "Tank, tube, vaporizer, lung. If you can walk that path and say what's happening at each stop, you've got this deck."
+   ]
+  }
+ ],
+ "airway-terms": [
+  {
+   "id": "aa-aw-ov",
+   "title": "The big picture: one small, important place",
+   "parts": [
+    "Airway and terms. The big picture.",
+    "This deck is about one small piece of real estate. From the back of the tongue to where the trachea splits is only a few inches, and it's where an anesthetist earns their keep.",
+    "Learn it twice. Once from the outside, with your finger on your own neck. Hyoid, thyroid cartilage, soft dip, firm ring. And once from the inside, looking down. Epiglottis on top, cords in an upside-down V, two bumps at the bottom.",
+    "Then the wiring. The recurrent laryngeal nerve moves nearly everything. The external branch gets one muscle. The internal branch feels everything above the cords.",
+    "And the terms are just word pieces. Ending first, body part second. You see these at work already, so this part should go fast.",
+    "If you get one thing out of this deck, make it the map. Everything else hangs on it."
+   ]
+  }
+ ]
+}
