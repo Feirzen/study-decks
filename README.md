@@ -38,6 +38,7 @@ Adding a **set** = one `.json` file + a line in that class's `sets` array.
 
 - **Quiz** — by chapter, multiple-choice and select-all, immediate feedback with explanations, star any question, per-question grid.
 - **Shuffle** — endless questions with a live streak and best-streak counter.
+- **Today's review** (`review.js`): a small row at the bottom of the home screen. Up to 20 cards from every deck, spaced out (about 1, 3, 7, 16, 35, then 60 days as you keep getting them right; a miss comes back the next day). No streaks or overdue counts. Its only saved item is `fc:review`; it reads deck progress but never changes it. `"drip": true` on a set in `manifest.json` lets it introduce up to 5 unseen cards a day from that deck.
 - **Lesson button** — in Shuffle and Battle, any question from a chapter that has lessons shows a 📖 Lesson button next to the star. It opens the matching lesson in a pop-up over the question (the lesson sitting in front of that question in the chapter), so your streak and battle stay exactly where they are. Chapters with two lessons get Lesson 1 / Lesson 2 tabs in the pop-up.
 - **Battle extras** (tiles under the save slots, `modes.js` and `party.js`):
   - **Daily Dungeon**: one short seeded run a day. Rooms, foes, the twist of the day and the question order all come from the date and the deck, so it is the same on every device. Ends in a grade (S for no misses) and a day streak.

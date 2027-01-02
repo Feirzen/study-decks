@@ -12,7 +12,7 @@
   let mem = {};
   try { mem = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { mem = {}; }
   const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) {} };
-  const QSCREENS = ["quiz", "shuffle", "battle", "map", "exam"];
+  const QSCREENS = ["quiz", "shuffle", "battle", "map", "exam", "review"];
 
   /* ---------- math: a tiny parser (no eval) ---------- */
   const FN = {
@@ -233,7 +233,7 @@
 
   function addButtons() {
     if (!S.set || !QSCREENS.includes(S.screen)) return;
-    const star = document.querySelector('#app .star[data-act="star"], #app .star[data-act="examFlag"]');
+    const star = document.querySelector('#app .star[data-act="star"], #app .star[data-act="examFlag"], #app .rv-tools');
     if (!star || star.dataset.hide || star.parentElement.querySelector(".qt-btn")) return;
     const make = (kind, icon, tip) => { const b = document.createElement("button"); b.className = "qt-btn"; b.dataset.qt = kind; b.dataset.nonav = "1"; b.title = tip; b.setAttribute("aria-label", tip); b.textContent = icon; return b; };
     if (sheetOf()) star.before(make("sheet", "📄", "Equation sheet"));

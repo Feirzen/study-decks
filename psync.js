@@ -94,7 +94,14 @@ const PS = { on: false, busy: false, again: false, at: 0, state: "off", timer: 0
     }
     return Object.assign({}, copy(t), copy(m), { heroes: out });
   }
+  /* Today's review (review.js): each card's schedule moves as one piece and the newest answer wins */
+  function mergeReview(m, t) {
+    const M = m || {}, T = t || {}, newest = (a, b, i) => { const o = {}; for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) { const x = (a || {})[k], y = (b || {})[k]; o[k] = copy(!y || (x && (x[i] || 0) >= (y[i] || 0)) ? x : y); } return o; };
+    const a = M.n || { d: 0, n: 0 }, b = T.n || { d: 0, n: 0 };
+    return Object.assign({}, copy(T), copy(M), { c: newest(M.c, T.c, 2), off: newest(M.off, T.off, 1), n: a.d === b.d ? { d: a.d, n: Math.max(a.n, b.n) } : copy(a.d > b.d ? a : b) });
+  }
   function mergeKey(k, b, m, t) {
+    if (k === "fc:review") return mergeReview(m, t);
     if (k === "fc:heroes") return mergeHeroes(b, m, t);
     if (k.startsWith("fc:adv:")) return mergeAdv(b, m, t);
     if (k.startsWith("fc:exam:")) return mergeExam(b, m, t);
@@ -109,7 +116,7 @@ const PS = { on: false, busy: false, again: false, at: 0, state: "off", timer: 0
     if (!r.ok || !/json/.test(r.headers.get("content-type") || "")) throw Object.assign(new Error("save " + r.status), { status: r.status });
     return r.json();
   }
-  const keys = () => ["fc:heroes", "fc:arcade", ...sxDecks().flatMap(d => ["fc:" + d.id, "fc:exam:" + d.id, "fc:adv:" + d.id, "fc:hl:" + d.id])];
+  const keys = () => ["fc:heroes", "fc:arcade", "fc:review", ...sxDecks().flatMap(d => ["fc:" + d.id, "fc:exam:" + d.id, "fc:adv:" + d.id, "fc:hl:" + d.id])];
   const quiet = () => ["home", "classView", "hall"].includes(S.screen) && !document.querySelector("#overlay .modal");   // safe to bring in other devices' progress
   const setBase = (k, rev, v) => ls.setItem(BASE + k, JSON.stringify({ r: rev, v }));
   const empty = v => { const x = parse(v); return x === undefined || (k0(x)); };

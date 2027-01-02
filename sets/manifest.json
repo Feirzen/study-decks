@@ -1,6 +1,21 @@
 {
   "classes": [
     {
+      "id": "aa-prep",
+      "name": "AA School Prep",
+      "color": "#14B8A6",
+      "sets": [
+        {
+          "id": "aa-prep-heart-lungs",
+          "title": "Heart and lungs",
+          "subtitle": "A light refresh: circulation, breathing and acid-base",
+          "color": "#14B8A6",
+          "file": "sets/aa-prep/heart-lungs.json",
+          "drip": true
+        }
+      ]
+    },
+    {
       "id": "religion-212",
       "name": "Religion 212",
       "color": "#7C3AED",
