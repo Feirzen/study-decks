@@ -19,6 +19,7 @@ JOBS = [  # (script module, SET env or None, deck json)
     ("chem", "sets/chem-481/exam-2.json", "sets/chem-481/exam-2.json"),
     ("chem", "sets/chem-481/exam-3.json", "sets/chem-481/exam-3.json"),
     ("chem", "sets/chem-481/exam-4.json", "sets/chem-481/exam-4.json"),
+    ("aaprep", "sets/aa-prep/heart-lungs.json", "sets/aa-prep/heart-lungs.json"),
 ]
 
 def silences(mp3):
